@@ -1,0 +1,22 @@
+# Local development and tests. Production runs on Coolify (docs/deploy.md); CI arrives in slice 4.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: birit
+      # Local/CI only, loopback-bound: no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: birit
+    ports:
+      # Loopback only, on 5434 so it never collides with another local Postgres.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U birit -d birit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data:
