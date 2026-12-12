@@ -46,7 +46,7 @@ Status columns: `exact` = status stated by the spec/task; `4xx` = any client err
 ### GET /api/rooms/[id] (snapshot) and cross-room isolation
 | ID | Scenario | Expected | Source |
 |---|---|---|---|
-| S1 | Host and guest snapshots | 200; no key matching hash/recovery/token/secret/password/credential; no token, recovery code or stored hash anywhere in body; person fields limited to approval,connected,id,name,role; no-store | task; brief s18 |
+| S1 | Host and guest snapshots | 200; no key matching hash/recovery/token/secret/password/credential; no token, recovery code or stored hash anywhere in body; person fields limited to approval,connected,hasPhone,id,name,role (hasPhone added slice 2); no-store | task; brief s18 |
 | S2 | No cookie, unknown uuid, non-uuid, random/empty cookie | 404 envelope, identical body for real and missing room | brief s18 room enumeration |
 | S3 | Room A host/guest tokens under room B's cookie name or sent to B: snapshot, SSE, regenerate, remove, approve, recover (both directions), join with other room's code | 404 (or 403 for actions), B unchanged | brief s21 "cannot access unrelated rooms", s18 cross-room |
 | S4 | Revision after each join | +1 per committed change | brief s15 state versioning |

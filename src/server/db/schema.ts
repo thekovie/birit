@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { DEFAULT_SETTINGS, type RoomSettings } from "../../lib/settings";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -135,4 +135,114 @@ export const roomEvents = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("events_revision_uq").on(t.roomId, t.revision)],
+);
+
+export const RESERVATION_STATUSES = ["PENDING", "CALLED", "PLAYING", "COMPLETED", "SKIPPED", "FAILED", "NEEDS_REPLACEMENT", "CANCELLED"] as const;
+export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
+export const VERSION_STATUSES = ["PUBLISHED", "UNAVAILABLE", "PENDING"] as const;
+export const VERSION_SOURCES = ["seed", "community"] as const;
+export const OEMBED_STATUSES = ["ok", "invalid", "gone", "embed_off"] as const;
+
+/**
+ * One song someone wants to sing. Title, channel and thumbnail are copied at reserve time so the queue renders without
+ * the metadata cache. `round`, `manual_rank` and `pinned_next` are the stored keys the queue order is computed from.
+ */
+export const reservations = pgTable(
+  "reservations",
+  {
+    id: id(),
+    roomId: roomRef(),
+    requesterId: participantRef("requester_id"),
+    performerId: participantRef("performer_id"),
+    videoId: text("video_id").notNull(),
+    versionId: uuid("version_id").references(() => karaokeVersions.id, { onDelete: "set null" }),
+    status: text("status", { enum: RESERVATION_STATUSES }).notNull().default("PENDING"),
+    title: text("title"),
+    channel: text("channel"),
+    thumbnailUrl: text("thumbnail_url").notNull(),
+    createdSeq: bigint("created_seq", { mode: "number" }).notNull(),
+    round: integer("round").notNull().default(0),
+    manualRank: integer("manual_rank"),
+    pinnedNext: boolean("pinned_next").notNull().default(false),
+    failure: jsonb("failure"),
+    createdAt: createdAt(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("reservations_room_status_idx").on(t.roomId, t.status),
+    uniqueIndex("reservations_seq_uq").on(t.roomId, t.createdSeq),
+    check("reservations_status_ck", inList("status", RESERVATION_STATUSES)),
+  ],
+);
+
+export const songs = pgTable("songs", {
+  id: id(),
+  title: text("title").notNull(),
+  artist: text("artist").notNull(),
+  categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
+  popularRank: integer("popular_rank"),
+});
+
+export const songAliases = pgTable(
+  "song_aliases",
+  {
+    id: id(),
+    songId: uuid("song_id")
+      .notNull()
+      .references(() => songs.id, { onDelete: "cascade" }),
+    alias: text("alias").notNull(),
+  },
+  (t) => [index("song_aliases_song_idx").on(t.songId)],
+);
+
+/** One YouTube video that can be sung; a song may have several. */
+export const karaokeVersions = pgTable(
+  "karaoke_versions",
+  {
+    id: id(),
+    songId: uuid("song_id").references(() => songs.id, { onDelete: "cascade" }),
+    videoId: text("video_id").notNull(),
+    label: text("label").notNull(),
+    channel: text("channel"),
+    isDefault: boolean("is_default").notNull().default(false),
+    status: text("status", { enum: VERSION_STATUSES }).notNull().default("PENDING"),
+    source: text("source", { enum: VERSION_SOURCES }).notNull().default("seed"),
+    failureCount: integer("failure_count").notNull().default(0),
+    lastFailureRooms: jsonb("last_failure_rooms").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  (t) => [
+    uniqueIndex("karaoke_versions_video_uq").on(t.videoId),
+    index("karaoke_versions_song_idx").on(t.songId),
+    check("karaoke_versions_status_ck", inList("status", VERSION_STATUSES)),
+  ],
+);
+
+/** What YouTube told us about a video; kept apart from the catalog and refetched when older than 30 days. */
+export const videoMetadataCache = pgTable(
+  "video_metadata_cache",
+  {
+    videoId: text("video_id").primaryKey(),
+    title: text("title"),
+    channel: text("channel"),
+    thumbnailUrl: text("thumbnail_url").notNull(),
+    durationS: integer("duration_s"),
+    oembedStatus: text("oembed_status", { enum: OEMBED_STATUSES }).notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [check("video_metadata_status_ck", inList("oembed_status", OEMBED_STATUSES))],
+);
+
+/** A guest's optional hint for the catalog. Deliberately no room and no name. */
+export const catalogContributions = pgTable(
+  "catalog_contributions",
+  {
+    id: id(),
+    videoId: text("video_id").notNull(),
+    suggestedTitle: text("suggested_title"),
+    suggestedArtist: text("suggested_artist"),
+    suggestedVersion: text("suggested_version"),
+    status: text("status").notNull().default("PENDING"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("catalog_contributions_video_uq").on(t.videoId)],
 );

@@ -1,13 +1,15 @@
 "use client";
 
-import { Home, ListMusic, Mic2, Search } from "lucide-react";
+import { Home, ListMusic, Search } from "lucide-react";
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { ConnectionPill } from "@/components/room/connection-pill";
 import { InviteSheet } from "@/components/room/invite-sheet";
 import { MenuSheet } from "@/components/room/menu-sheet";
-import { PeopleList } from "@/components/room/people-list";
-import { RecoveryCard } from "@/components/room/recovery-card";
+import { HomeTab } from "@/components/room/home-tab";
+import { QueueTab } from "@/components/room/queue-tab";
+import { SongbookTab } from "@/components/room/songbook-tab";
+import { ToastProvider } from "@/components/ui/toast";
 import { useOnline } from "@/hooks/use-online";
 import { useRoom } from "@/hooks/use-room";
 import type { RoomSnapshot } from "@/lib/snapshot";
@@ -36,11 +38,12 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
   const [tab, setTab] = useState<Tab>("home");
   if (revoked) return <LeftRoom roomId={snapshot.room.id} />;
 
-  const { room, me, participants, presence } = snapshot;
+  const { room, me, presence } = snapshot;
   const isHost = me.role === "HOST";
   const waiting = me.approval === "PENDING";
 
   return (
+    <ToastProvider>
     <div className="mx-auto flex h-dvh max-w-lg flex-col">
       <header className="flex items-center gap-2 border-b border-rule px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2">
         <LogoMark className="size-8" />
@@ -67,21 +70,11 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
         {waiting ? (
           <Empty title="Waiting for the host" body="The host will let you in shortly. This page updates by itself." />
         ) : tab === "home" ? (
-          <div className="grid gap-6">
-            <RecoveryCard roomId={room.id} />
-            <section aria-labelledby="now-title" className="spot rounded-lg border border-rule px-4 py-8 text-center shadow-card">
-              <Mic2 className="mx-auto size-8 text-jeepney" aria-hidden />
-              <h2 id="now-title" className="mt-2 text-sm font-semibold tracking-wide text-jeepney">
-                NOW SINGING
-              </h2>
-              <p className="mt-1 text-2xl font-bold font-display">No one’s singing yet</p>
-            </section>
-            <PeopleList people={participants} meId={me.participantId} isHost={isHost} mutate={mutate} />
-          </div>
+          <HomeTab snapshot={snapshot} mutate={mutate} onReserve={() => setTab("songbook")} />
         ) : tab === "songbook" ? (
-          <Empty title="The songbook is empty for now" body="Songs you can sing will show up here." />
+          <SongbookTab snapshot={snapshot} mutate={mutate} />
         ) : (
-          <Empty title="Nothing in the queue" body="When songs are reserved, they line up here." />
+          <QueueTab snapshot={snapshot} mutate={mutate} />
         )}
       </main>
 
@@ -100,5 +93,6 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
       </nav>
       )}
     </div>
+    </ToastProvider>
   );
 }

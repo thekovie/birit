@@ -4,37 +4,20 @@ import { limitJoin } from "@/server/rooms/limiters";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as createRoom } from "@/app/api/rooms/route";
-import { GET as snapshot } from "@/app/api/rooms/[id]/route";
 import { POST as join } from "@/app/api/rooms/[id]/join/route";
 import { POST as recover } from "@/app/api/rooms/[id]/recover/route";
 import { POST as regenerate } from "@/app/api/rooms/[id]/invite/regenerate/route";
 import { POST as removeGuest } from "@/app/api/rooms/[id]/participants/[pid]/remove/route";
 import { POST as approveGuest } from "@/app/api/rooms/[id]/participants/[pid]/approve/route";
-import type { RoomSnapshot } from "@/lib/snapshot";
 import { createTieredLimiter } from "@/server/auth/rate-limit";
 import { participants, roomEvents, rooms } from "@/server/db/schema";
 import { deleteExpiredRooms } from "@/server/maintenance/cleanup";
 import { hub } from "@/server/realtime/hub";
 import { Browser } from "./helpers/http";
 import { resetDb, testDb } from "./helpers/db";
+import { guestJoins, newParty, snap, type Created } from "./helpers/party";
 
 vi.mock("next/headers", () => import("./helpers/headers-mock"));
-
-type Created = { id: string; recoveryCode: string };
-
-async function newParty(host = new Browser(), body: Record<string, unknown> = {}) {
-  const res = await host.call<Created>(createRoom, { body: { hostName: "Ate Joy", ...body } });
-  expect(res.status).toBe(201);
-  const [room] = await testDb().select().from(rooms).where(eq(rooms.id, res.data.id));
-  return { host, roomId: res.data.id, hostCode: res.data.recoveryCode, code: room.code };
-}
-
-async function guestJoins(roomId: string, code: string, name = "Kuya Ben", guest = new Browser()) {
-  const res = await guest.call<Created>(join, { params: { id: roomId }, body: { code, name } });
-  return { guest, res };
-}
-
-const snap = (b: Browser, roomId: string) => b.call<RoomSnapshot>(snapshot, { method: "GET", params: { id: roomId }, key: null });
 
 beforeEach(async () => {
   await resetDb();

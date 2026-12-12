@@ -1,6 +1,6 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/server/db/client";
-import { credentials, participants, recoveryCodes } from "@/server/db/schema";
+import { credentials, participants, recoveryCodes, reservations } from "@/server/db/schema";
 import { AppError, forbidden } from "@/server/errors";
 import type { Applied } from "@/server/mutations";
 import type { Actor } from "@/lib/permissions";
@@ -18,14 +18,18 @@ async function guestOf(tx: Tx, actor: Actor, participantId: string) {
 }
 
 /**
- * Host removes a guest: their credentials and recovery codes stop working and the row is marked removed. Their open
- * stream receives `session.revoked`.
+ * Host removes a guest: their credentials and recovery codes stop working, the row is marked removed and their waiting
+ * songs are cancelled. Their open stream receives `session.revoked`.
  */
 export async function removeGuest(tx: Tx, actor: Actor, participantId: string): Promise<Applied<{ removed: true }>> {
   await guestOf(tx, actor, participantId);
   await tx.update(participants).set({ removedAt: sql`now()` }).where(eq(participants.id, participantId));
   await tx.update(credentials).set({ revokedAt: sql`now()` }).where(and(eq(credentials.participantId, participantId), isNull(credentials.revokedAt)));
   await tx.update(recoveryCodes).set({ usedAt: sql`now()` }).where(and(eq(recoveryCodes.participantId, participantId), isNull(recoveryCodes.usedAt)));
+  await tx
+    .update(reservations)
+    .set({ status: "CANCELLED", pinnedNext: false, finishedAt: sql`now()` })
+    .where(and(eq(reservations.performerId, participantId), inArray(reservations.status, ["PENDING", "NEEDS_REPLACEMENT"])));
   return { result: { removed: true }, event: { type: "participant.removed", payload: { participantId } } };
 }
 

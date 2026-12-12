@@ -10,6 +10,7 @@ const REFRESH_RETRY_MS = 3000;
 /** With no live stream the room is polled, so a phone behind a proxy that blocks SSE still sees the party. */
 const POLL_WITHOUT_STREAM_MS = 10_000;
 
+export type Mutate = ReturnType<typeof useRoom>["mutate"];
 export type StreamState = "connecting" | "live" | "reconnecting";
 
 // Events are doorbells; the snapshot is the truth, so a missed event costs latency, never data.
@@ -110,11 +111,15 @@ export function useRoom(initial: RoomSnapshot) {
     return () => clearInterval(timer);
   }, [stream, schedule]);
 
-  /** One change, one idempotency key. The snapshot follows through the event stream, or right away here. */
+  /**
+   * One change, one idempotency key (pass `key` to retry the same attempt). The snapshot follows through the event
+   * stream, or right away here. Resolves to the server's result.
+   */
   const mutate = useCallback(
-    async (path: string) => {
-      await api(`/api/rooms/${roomId}${path}`, { method: "POST", body: {}, idempotencyKey: newKey() });
+    async <T = unknown,>(path: string, body: unknown = {}, key: string = newKey()): Promise<T> => {
+      const result = await api<T>(`/api/rooms/${roomId}${path}`, { method: "POST", body, idempotencyKey: key });
       await schedule();
+      return result;
     },
     [roomId, schedule],
   );

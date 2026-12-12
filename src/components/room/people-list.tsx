@@ -46,7 +46,7 @@ export function PeopleList({ people, meId, isHost, mutate }: { people: SnapshotP
                 {p.id === meId ? <span className="font-normal text-ink-soft"> (you)</span> : null}
               </span>
               <span className="block text-sm text-ink-soft">
-                {p.role === "HOST" ? "Host" : p.approval === "PENDING" ? "Waiting to be let in" : p.connected ? "Here now" : "Away"}
+                {p.role === "HOST" ? "Host" : p.approval === "PENDING" ? "Waiting to be let in" : p.connected ? "Here now" : p.hasPhone ? "Away" : "No phone"}
               </span>
             </span>
             {isHost && p.role === "GUEST" ? (

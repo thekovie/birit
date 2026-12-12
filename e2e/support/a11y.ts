@@ -19,7 +19,10 @@ export async function expectNoOverflow(page: Page, label = "page") {
       .filter((e) => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0)
       .slice(0, 6)
       .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} "${(e.textContent ?? "").slice(0, 30)}"`);
-    return { scrollWidth: document.documentElement.scrollWidth, clientWidth, wide };
+    // The room scrolls inside <main>, so sideways overflow there never shows in the document width.
+    const main = document.querySelector("main");
+    const mainWidth = main ? main.scrollWidth - main.clientWidth : 0;
+    return { scrollWidth: document.documentElement.scrollWidth + mainWidth, clientWidth, wide };
   });
   expect(scrollWidth, `${label} overflows sideways: ${wide.join(" | ")}`).toBeLessThanOrEqual(clientWidth);
 }
