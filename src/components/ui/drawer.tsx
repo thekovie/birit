@@ -1,0 +1,45 @@
+"use client";
+
+import { useRef } from "react";
+import { Drawer as Vaul } from "vaul";
+import { cn } from "@/lib/utils";
+
+export function Drawer(props: React.ComponentProps<typeof Vaul.Root>) {
+  return <Vaul.Root autoFocus {...props} />;
+}
+export const DrawerClose = Vaul.Close;
+export const DrawerTitle = Vaul.Title;
+export const DrawerDescription = Vaul.Description;
+
+export function DrawerContent({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }: React.ComponentProps<typeof Vaul.Content>) {
+  // Sheets opened from state have no trigger for focus to return to: remember who had it as the sheet opens.
+  const opener = useRef<Element | null>(null);
+  return (
+    <Vaul.Portal>
+      <Vaul.Overlay className="fixed inset-0 z-50 bg-black/65" />
+      <Vaul.Content
+        className={cn("fixed inset-x-0 bottom-0 z-50 mx-auto flex h-auto! max-h-[92dvh]! w-full max-w-lg flex-col rounded-t-3xl border-t border-rule bg-panel text-ink shadow-card outline-none", className)}
+        onOpenAutoFocus={(event) => {
+          opener.current = document.activeElement;
+          onOpenAutoFocus?.(event);
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          const back = opener.current;
+          if (event.defaultPrevented || !(back instanceof HTMLElement) || !back.isConnected || back === document.body) return;
+          event.preventDefault();
+          back.focus();
+        }}
+        {...props}
+      >
+        <div aria-hidden className="flex h-11 shrink-0 items-start justify-center pt-3">
+          <div className="h-1.5 w-12 rounded-full bg-rule" />
+        </div>
+        {/* no-drag: a swipe in the content scrolls it instead of dragging the whole sheet away. */}
+        <div data-vaul-no-drag="" className="overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+          {children}
+        </div>
+      </Vaul.Content>
+    </Vaul.Portal>
+  );
+}

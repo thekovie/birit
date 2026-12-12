@@ -1,0 +1,53 @@
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
+import type { Db } from "@/server/db/client";
+import { credentials, participants, rooms } from "@/server/db/schema";
+import { forbidden } from "@/server/errors";
+import type { Actor } from "@/lib/permissions";
+import { hashToken } from "./credentials";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (value: string) => UUID.test(value);
+
+type Identity = Actor & { removedAt: Date | null };
+
+/** The participant behind a room cookie, removed or not. Null when the token is missing, unknown, revoked or for another room. */
+async function lookup(db: Db, roomId: string, token: string | undefined): Promise<Identity | null> {
+  if (!token || !isUuid(roomId) || token.length > 128) return null;
+  const [row] = await db
+    .select({ participantId: participants.id, role: participants.role, displayName: participants.displayName, roomId: participants.roomId, removedAt: participants.removedAt })
+    .from(credentials)
+    .innerJoin(participants, eq(participants.id, credentials.participantId))
+    // A room past its expiry is gone, even before cleanup removes it.
+    .innerJoin(rooms, and(eq(rooms.id, credentials.roomId), gt(rooms.expiresAt, sql`now()`)))
+    .where(
+      and(
+        eq(credentials.hash, hashToken(token)),
+        eq(credentials.roomId, roomId),
+        isNull(credentials.revokedAt),
+        or(isNull(credentials.expiresAt), gt(credentials.expiresAt, sql`now()`)),
+      ),
+    );
+  return row ?? null;
+}
+
+/** Who is asking, from their room cookie. A removed guest is nobody here (see `wasRemoved` to tell them why). */
+export async function resolveActor(db: Db, roomId: string, token: string | undefined): Promise<Actor | null> {
+  const row = await lookup(db, roomId, token);
+  if (!row || row.removedAt) return null;
+  return { participantId: row.participantId, roomId: row.roomId, role: row.role, displayName: row.displayName };
+}
+
+/** True for a guest the host removed. Their credential is revoked at removal, so this reads the participant row. */
+export async function wasRemoved(db: Db, roomId: string, token: string | undefined): Promise<boolean> {
+  if (!token || !isUuid(roomId) || token.length > 128) return false;
+  const [row] = await db
+    .select({ removedAt: participants.removedAt })
+    .from(credentials)
+    .innerJoin(participants, eq(participants.id, credentials.participantId))
+    .where(and(eq(credentials.hash, hashToken(token)), eq(credentials.roomId, roomId)));
+  return Boolean(row?.removedAt);
+}
+
+export function requireHost(actor: Pick<Actor, "role">): void {
+  if (actor.role !== "HOST") throw forbidden();
+}
