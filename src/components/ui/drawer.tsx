@@ -1,7 +1,9 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useRef } from "react";
 import { Drawer as Vaul } from "vaul";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function Drawer(props: React.ComponentProps<typeof Vaul.Root>) {
@@ -10,6 +12,20 @@ export function Drawer(props: React.ComponentProps<typeof Vaul.Root>) {
 export const DrawerClose = Vaul.Close;
 export const DrawerTitle = Vaul.Title;
 export const DrawerDescription = Vaul.Description;
+
+/** Every sheet opens with this: the title and a close button centred on it. `className` styles the title. */
+export function SheetHeader({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <Vaul.Title className={cn("min-w-0 flex-1 text-2xl", className)}>{children}</Vaul.Title>
+      <Vaul.Close asChild>
+        <Button size="icon" variant="ghost" aria-label="Close">
+          <X className="size-5" aria-hidden />
+        </Button>
+      </Vaul.Close>
+    </div>
+  );
+}
 
 export function DrawerContent({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }: React.ComponentProps<typeof Vaul.Content>) {
   // Sheets opened from state have no trigger for focus to return to: remember who had it as the sheet opens.

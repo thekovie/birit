@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3110);
+const OEMBED_PORT = PORT + 1;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -16,12 +17,20 @@ export default defineConfig({
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: {
+  webServer: [
+    {
+      command: "node e2e/support/oembed-stub.mjs",
+      url: `http://localhost:${OEMBED_PORT}/health`,
+      reuseExistingServer: !process.env.CI,
+      env: { OEMBED_STUB_PORT: String(OEMBED_PORT) },
+    },
+    {
     command: `pnpm build && pnpm start -p ${PORT}`,
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     env: {
+      OEMBED_URL: `http://localhost:${OEMBED_PORT}/oembed`,
       APP_URL: `http://localhost:${PORT}`,
       NEW_ROOMS_PER_HOUR: "1000",
       JOINS_PER_10_MIN: "1000",
@@ -31,4 +40,5 @@ export default defineConfig({
       DATABASE_URL: process.env.DATABASE_URL ?? "postgres://birit@localhost:5434/birit",
     },
   },
+  ],
 });

@@ -4,6 +4,8 @@ export class AppError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Extra data the screen needs to explain the error (e.g. the song that is already queued). */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }

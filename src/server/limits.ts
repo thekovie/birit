@@ -18,3 +18,15 @@ export function limitReads(actor: Actor): void {
   const { allowed, retryAfterMs } = readLimiter.hit(actor.participantId);
   if (!allowed) throw new AppError(429, "RATE_LIMITED", `Too many refreshes. Wait ${Math.ceil(retryAfterMs / 1000)} seconds.`);
 }
+
+const searchLimiter = singleton("songbook-limiter", () => createRateLimiter({ limit: 60, windowMs: MINUTE_MS }));
+const videoCheckLimiter = singleton("video-check-limiter", () => createRateLimiter({ limit: 20, windowMs: MINUTE_MS }));
+const slowDown = () => new AppError(429, "RATE_LIMITED", "Slow down a little — try again in a moment.");
+
+export function limitSearch(actor: Actor): void {
+  if (!searchLimiter.hit(actor.participantId).allowed) throw slowDown();
+}
+
+export function limitVideoCheck(actor: Actor): void {
+  if (!videoCheckLimiter.hit(actor.participantId).allowed) throw slowDown();
+}

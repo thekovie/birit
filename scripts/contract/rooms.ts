@@ -417,7 +417,7 @@ sc("S1", "snapshot: no credential hashes, recovery codes or tokens anywhere", as
     t.ok(!keys.some((k) => /hash|recovery|token|secret|password|credential/i.test(k)), `${label}: no secret-looking keys (${[...new Set(keys)].join(",")})`);
     t.eq(secretsIn(s.text, [...secrets, ...hashes]), [], `${label}: no token, recovery code or stored hash in body`);
     t.eq(s.json.data.participants.length, 3, `${label}: 3 people listed`);
-    for (const p of s.json.data.participants) t.ok(Object.keys(p).every((k) => ["approval", "connected", "id", "name", "role"].includes(k)), `person fields limited (${Object.keys(p)})`);
+    for (const p of s.json.data.participants) t.ok(Object.keys(p).every((k) => ["approval", "connected", "hasPhone", "id", "name", "role"].includes(k)), `person fields limited (${Object.keys(p)})`);
     t.ok(/no-store/.test(s.headers.get("cache-control") ?? ""), `${label}: no-store`);
   }
 });

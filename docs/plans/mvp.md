@@ -7,8 +7,8 @@ The MVP is five slices. Each slice is one session (`/workflow:kickoff slice N of
 
 | Slice | Scope | Status |
 |---|---|---|
-| 1 | Foundation: scaffold from salo's core, schema, rooms, sessions, realtime, YouTube URL normaliser, design tokens, brand, embed PoC | landed (PR pending) |
-| 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | planned |
+| 1 | Foundation: scaffold from salo's core, schema, rooms, sessions, realtime, YouTube URL normaliser, design tokens, brand, embed PoC | landed (PR #1) |
+| 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR pending) |
 | 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | planned |
 | 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | planned |
 | 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | planned (can run in parallel with 2–4) |
@@ -299,3 +299,190 @@ Manual (owner, in docs/qa-checklist.md): real YouTube playback on a laptop → T
 - [ ] Optional: YouTube Data API key (only adds duration + preflight; app works without).
 - [ ] Coolify app + Postgres + domain: follow `docs/deploy.md`.
 - [ ] Day-of manual QA on real devices (slice 4 checklist).
+
+## Slice 2: reservations, queue engine, host overrides, songbook, metadata
+
+Status: landed (PR pending)
+
+Trace: researcher brief 2026-12-12 (this section cites it); baseline shots `.shots/before/` (guest-home 320/390/768/1280, guest-menu-390, host-home 390/1280, host-menu-390, guest-long-name-390, each with geometry JSON). Old slice 1 `.shots/after/` + `.shots/qa/` still sit next to it (a hook blocked deleting them).
+
+### Ask ledger (slice 2)
+
+Rows from the main ledger this slice closes, with the brief's words.
+
+| # | User's words (quoted) | Planned change | Status |
+|---|---|---|---|
+| 7 | "Submit a YouTube video link… Preview and confirm the video… Reserve songs… View the upcoming queue… See their own reservations… Cancel their pending reservations… Replace an incorrect video while retaining their reservation position" (§5.2) | Paste-link sheet → preview → reserve; Queue tab; My songs on Home; cancel + replace from the row's [⋯] | done |
+| 13 | "The MVP must NOT include integrated YouTube search… 'Find a song on YouTube'… paste-from-clipboard" (§7.1) | Link field + Paste button + external "Find on YouTube" link | done |
+| 16 | "Do not treat a successful metadata response as proof that the video can be embedded" (§7.4); "Clearly communicate if metadata cannot be retrieved. Do not present unavailable metadata as verified information." (§12.6) | Server oEmbed check, status map, cache table; preview copy never says "playable" | done |
+| 18 | "Detect duplicate video reservations… warning rather than an unconditional rejection… Prevent accidental duplicate submissions caused by double taps, retries, or reconnections" (§8) | Duplicate warning + "Reserve anyway"; idempotency key held per submit attempt | done |
+| 19 | "Implement two mandatory queue modes… deterministic behavior for: Late-arriving singers… Switching queue modes. Concurrent submissions." (§9.1–9.2) | Pure `orderQueue()` + `created_seq` from `rooms.seq` under the lock; brief's 7-song example as test #1 | done |
+| 19b | "The host can: Move a song to the next position. Reorder pending songs. Remove a reservation… Defer a singer… Switch queue modes." (§9.3) | Host row actions on Queue tab (Play next, Move up/down, Defer singer, Remove) + header "Reset to rotation" + mode toggle. Skip/Restart are playback → slice 3 | done |
+| 20 | "Do not unexpectedly change the current song or already announced next singer" (§9.1) | `pinned_next` column + ordering rule now; the auto-pin on PLAYING lands with playback in slice 3 | done |
+| 38 | "Implement a searchable internal song catalog… Do not implement direct YouTube search" (addendum) | `songs`, `song_aliases`, `karaoke_versions`, pg_trgm search endpoint | done |
+| 41 | "Make the songbook the primary song discovery interface… Prominent search bar… Popular curated picks… Category filters… Recently reserved songs within the current room… Quick reservation action… Persistent option to paste a YouTube link… intuitive version selector… If no matching songs are found, guide the user toward submitting a YouTube link." (addendum) | Songbook tab per M2 + empty-search state + version sheet; one tap + Undo (D11) | done |
+| 42 | "allow them to optionally contribute the video reference… remain unpublished until approved… Do not require guests to complete these additional fields" (addendum) | Opt-in checkbox on the reserve-confirm sheet for pasted links → `catalog_contributions` row (video id + optional title/artist/version, no name/room); moderation UI is slice 5 | done |
+| 43 | "Separate independently maintained song information… from YouTube API metadata. Refresh or remove stored API metadata" (addendum) | `video_metadata_cache` separate from `songs`; refetched when older than 30 days on read | done |
+| D10 | "Host reserves for anyone (incl. phoneless singer); guests only for themselves" (owner decision) | "Who's singing?" select for host only; "+ Someone without a phone" creates a GUEST row with `has_phone=false` | done |
+| D7/D8 | "End of current round" · "Build defer now" (owner decisions) | Late-arrival floor in `round`; Defer = performer's pending `round += 1` | done |
+
+Build notes: handoffs `docs/handoffs/slice-2-backend.md`, `docs/handoffs/slice-2-ui.md`. Owner accepted the extras listed there (2026-12-12), plus: host may reserve while reservations are paused. e2e stubs oEmbed via `OEMBED_URL` (local stub on :3111).
+
+Verify 2026-12-13: reviewer, QA, UI critic SHIPPABLE after one blocker round; contract `docs/contracts/slice-2-queue.md` 68/68 (`scripts/contract/queue.ts`). Fix handoff `docs/handoffs/slice-2-fixes.md`. Follow-ups: `.shots/follow-ups.md`.
+
+### Today
+
+- Schema (`src/server/db/schema.ts:23-138`): rooms, participants, credentials, recoveryCodes, invites, mutationRecords, roomEvents. No reservation, catalog or metadata tables. `rooms.seq` exists (`:33`), unused. `participants.hasPhone` exists (`:54`), never set false. No pg_trgm anywhere. One migration `drizzle/0000_init.sql`; migrations run at boot (`src/instrumentation-node.ts:10`) and in `tests/global-setup.ts`.
+- `runMutation(db, actor, {idempotencyKey, type}, apply)` (`src/server/mutations.ts:55`): room lock, replay, `commitEvent` (revision + event + notify). Does not touch `seq`. Example route: `src/app/api/rooms/[id]/participants/[pid]/remove/route.ts:8-17` → `removeGuest` (`src/server/rooms/people.ts:42`).
+- Client: events are doorbells; any `change` refetches the whole snapshot (`src/hooks/use-room.ts:15-28`). `mutate(path)` sends `{}` with a fresh key every call (`use-room.ts:114-120`).
+- Snapshot: `RoomSnapshot` (`src/lib/snapshot.ts:13`), built by `getSnapshot` (`src/server/rooms/snapshot.ts:10`); pending guests get `participants: []`. It already carries `room.settings` + `room.status`.
+- UI: bottom nav Home/Songbook/Queue already exists (`src/components/room/room-view.tsx:17-21, 88-101`); Songbook + Queue tabs render `<Empty>` placeholders (`:81-85`); Home has a static "No one's singing yet" section. Primitives: button, input, label, vaul drawer (`src/components/ui/`). No toast.
+- Settings (`src/lib/settings.ts:4-22`): `queueMode` fair|fifo, `maxPending` 3, `reservationsOpen`, `countdownS`, etc. No settings-update route.
+- Guards: only `requireHost` (`src/server/auth/actor.ts:51`); `permissions.ts` is types only. `resolveActor` doesn't check approval.
+- `parseYouTubeUrl()` pure, shared (`src/lib/youtube.ts:29`); nothing for oEmbed. CSP `img-src` already allows `i.ytimg.com` (`src/lib/csp.ts:21`).
+- Rate limits: `limitMutations` 120/min inside runMutation; `createRateLimiter` factory (`src/server/auth/rate-limit.ts:21`).
+- e2e `e2e/party.spec.ts` asserts "No one's singing yet" and People list items.
+- Mobile baseline: all present (viewport-fit cover, theme-color, tap highlight off, 16px inputs, hover gated by Tailwind 4, `h-dvh` shell, overscroll none, safe areas on header/nav/drawer).
+
+### Approach
+
+**Snapshot carries the queue.** `getSnapshot` adds `queue` (ordered PENDING + any CALLED/PLAYING/NEEDS_REPLACEMENT rows with title/thumb/performer) and `mine` (my active reservations with position). No client event handling; every reservation mutation emits a `reservation.*` / `queue.*` event and clients refetch. Pending (unapproved) guests get an empty queue.
+
+1. **Migration** `0001`: tables `reservations`, `songs`, `song_aliases`, `karaoke_versions`, `video_metadata_cache`, `catalog_contributions` (columns as in Schema above). Plus a hand-written custom migration: `CREATE EXTENSION IF NOT EXISTS pg_trgm` + GIN `gin_trgm_ops` on `songs.title`, `songs.artist`, `song_aliases.alias`. Reservations FK `rooms` ON DELETE CASCADE. Reservations also store `title`, `channel`, `thumbnail_url` copied at reserve time (from the version's song or the oEmbed cache) so the queue renders without the cache; `video_metadata_cache` stays the separate YouTube-data table.
+2. **`orderQueue(rows, mode)`** in `src/lib/queue/order.ts`, pure: input rows `{id, performerId, status, round, manualRank, pinnedNext, createdSeq}`, output ordered pending ids. Order `(pinned_next DESC, manual_rank NULLS LAST, mode==="fair" ? round : 0, created_seq)`. NEEDS_REPLACEMENT rows are excluded from the order until replaced. `computeRound()` (same file) implements the fair formula + D7 floor. Both modes store `round` so a switch is lossless.
+3. **Server module** `src/server/reservations/*.ts` (not `server-only`, so vitest covers it): `reserve`, `replace`, `cancel`, `hostMove`, `hostPlayNext`, `hostDefer`, `hostResetRotation`, `setQueueMode`, `createPhonelessSinger`. Each is an `apply` for `runMutation`; `reserve` bumps `rooms.seq` under the lock. A permission helper in `src/lib/permissions.ts` (`canReserveFor`, `canModifyReservation`) gives the §21 matrix one place to test. Checks: approved, not STAGE, room not CLOSED, `reservationsOpen` (LOCKED blocks only joining, `join.ts:56`; brief §5.1 lists lock and reservations as separate powers), performer's `maxPending` (host bypass), guest only for self.
+4. **`removeGuest`** (`people.ts:42`) also cancels that person's PENDING/NEEDS_REPLACEMENT reservations in the same mutation.
+5. **Routes** under `src/app/api/rooms/[id]/`: `POST reservations` (body `{videoId | versionId, performerId?, newPerformerName?, allowDuplicate?, contribute?: {title?, artist?, version?}}`), `POST reservations/[rid]/{replace,cancel,move,play-next}`, `POST performers/[pid]/defer`, `POST queue/{reset,mode}`; `GET songbook?q=&category=` (published versions only, limit 20, + "Reserved tonight" from this room when `q` empty); `POST video-check` body `{url}` → server parses with `parseYouTubeUrl`, fetches oEmbed **built from the validated id only** (3 s timeout), returns `{videoId, title?, channel?, thumbnailUrl?, status, duplicateOf?}`. Search + video-check get per-participant limiters (search 60/min, video-check 20/min). Mutation types include the target id. Duplicate: reserve returns 409 `duplicate` with the existing entry unless `allowDuplicate`.
+6. **Client**: `mutate(path, body?, key?)`; the reserve/replace forms keep one key per attempt (new key only when inputs change). New components in `src/components/room/`: `home-tab.tsx` (Now singing stub + Your turn + My songs), `songbook-tab.tsx`, `paste-link-sheet.tsx`, `version-sheet.tsx`, `queue-tab.tsx`, `reservation-row.tsx`, plus `src/components/ui/toast.tsx` (one toast at a time, `role="status"`, 6 s, Undo button). `room-view.tsx` just swaps placeholders for these.
+7. **oEmbed status map**: 200 = details; 400 = "That link doesn't point to a video"; 401/403 = "This video may not allow playing outside YouTube" (warn, still reservable); 404 = "This video looks private or removed" (block); 5xx/timeout = "We couldn't load details — the video may still play" (reservable). Cache rows refetched when `fetched_at` > 30 days.
+
+**Rejected:** per-event client patching of the queue: duplicates `orderQueue` in the client and fights the `use-room.ts:16` doorbell design.
+
+### Reuse
+
+`runMutation`, `readJson` + zod (`src/server/http.ts:57`), `requireActor`/`requireHost`, `createRateLimiter` + `singleton`, `normalizeName` (`src/lib/name.ts`) for phoneless singers, `parseYouTubeUrl`, vaul `Drawer`, `Button`/`Input`, `useRoom` refetch, `PeopleList`'s inline-confirm pattern for destructive actions, test helpers `tests/helpers/{db,http,headers-mock}.ts`, e2e `newPhone/createParty/joinParty`. `orderQueue` is the one place order is computed; slice 3's "who's next" calls it.
+
+### Not doing (slice 2)
+
+Stage, playback, Skip/Restart, auto-pin of announced next on PLAYING, failure → NEEDS_REPLACEMENT and its "Needs attention" row (slice 3; the enum value and replace-on-NEEDS_REPLACEMENT server path exist now, no UI). Host control center layout, settings sheet, Guests tab (slice 4). Seed catalog + admin moderation page (slice 5). Drag-to-reorder. YouTube Data API.
+
+### States
+
+- Home (guest + host): nothing playing + no songs ("Reserve a song" CTA); my songs 1..3 with position ("Your next turn is in 3 songs"); limit reached 3/3 (CTA disabled with reason); reservations closed by host; "You're up next!" (position 1); host sees no x/3 cap (bypass).
+- Songbook: popular picks; category filter; "Reserved tonight"; search results; searching (debounced 250 ms, spinner); no results → Find on YouTube + Paste a link; **empty catalog** (no seed until slice 5: shows search box, paste-link row, and "The songbook fills up soon — paste a YouTube link for now"); version sheet (1 vs many versions); reserve in flight (button disabled); Undo toast.
+- Paste link sheet: empty; Paste button (Clipboard API) and denied-permission fallback (focus field); checking ("Checking link…"); preview ok; metadata unavailable; embedding may be off; private/removed (blocked); playlist-only / Shorts / not YouTube / malformed errors in plain words; duplicate warning + "Reserve anyway"; contribute checkbox + optional fields collapsed.
+- Queue tab: empty; 1; long (50+); mine marked "You" + bold (not colour only); host row actions; FIFO vs fair label in header ("Fair rotation · 8 songs left"); FIFO header copy "First come, first served · 8 songs left" (PENDING count); guest Cancel / host Remove use PeopleList's inline confirm.
+- Host: "Who's singing?" select (me, any participant, "+ Someone without a phone"); mode toggle; Reset to rotation (only when manual ranks exist); defer confirm.
+- Widths 320/390/768/1280; long titles clamp to 2 lines; long names truncate.
+
+### Review fixes (plan-critic 2026-12-12, binding)
+
+- **Home order:** Now singing stub, Your turn, My songs, RecoveryCard, PeopleList (unchanged, keeps host Approve/Remove; moves to Guests tab in slice 4).
+- **`mutate`** returns the parsed result; `ApiError` (`src/lib/api-client.ts`) gains optional `details` carrying the 409 duplicate payload. Undo uses the returned reservation id.
+- **Read routes** `GET songbook` and `POST video-check` require an approved, non-STAGE, non-removed actor (403 otherwise), so a pending guest can't use oEmbed as a relay.
+- **Songbook rows:** [+] quick-reserves the default version (no default → version sheet). Tapping the row opens the version sheet even when a default exists. "Reserved tonight" rows for pasted videos have no song: title + channel, [+] reserves the same video. Chips single-select, tap again clears, AND with search, scroll horizontally at 320. Empty catalog hides chips (Reserved tonight still shows if the room has reservations).
+- **Thumbnails** built from the id: `https://i.ytimg.com/vi/<videoId>/mqdefault.jpg` (no oEmbed calls in search; CSP already allows).
+- **Unknown metadata:** null title shows "YouTube video (details unavailable)", never the id. Duration shown only if `duration_s` cached (never in slice 2).
+- **oEmbed:** 400 and 404 block; `reserve` re-validates the id server-side and rejects a cached 400/404.
+- **Paste sheet** adds the 12.5 Tip ("Playlist and Mix links are automatically reduced to one song.") under the field and a "Use a different link" button that clears the field once a preview shows.
+- **Phoneless singer:** "+ Someone without a phone" reveals a name field; `normalizeName`; counts toward `MAX_PARTICIPANTS` (200, `join.ts:9`); duplicate names allowed; host removes via PeopleList, which shows "No phone" instead of "Away" (`people-list.tsx:49`).
+- **Round maintenance:** Cancel/Remove decrements `round` by 1 on that performer's later pending songs (never recompute from index). Defer adds 1. D7 floor = max `round` over CALLED/PLAYING/COMPLETED/SKIPPED rows in the room, else 0.
+- **Play next** clears any other `pinned_next` (at most one per room); cancelling the pinned row clears the pin. Move up hidden on row 1 and on the row right below the pinned one; Move down hidden on the last row.
+- **Contribution:** `video-check` returns `inCatalog`; checkbox hidden when the video is already in `karaoke_versions` or `catalog_contributions`. Title/artist/version zod-capped at 100 chars. Duplicate video ids never create a second catalog row.
+- **Toast** sits above the nav (nav height + safe area), pauses on hover/focus, and carries errors too (`role="alert"`, no Undo): limit reached, reservations closed, 429, offline. Duplicate on a one-tap songbook reserve opens a small sheet with "Reserve anyway".
+- **429** on search / video-check: "Slow down a little — try again in a moment."
+
+### Decisions (slice 2)
+
+**Answered 2026-12-12 by the owner:** S2-D1 **Queue tab, host-only** · S2-D2 **Empty until slice 5** · Paste flow **one sheet, inline preview** (deviation from 12.5/12.6's two screens, per brief line 779) · FIFO defer **hidden in FIFO** · M5, M6, M7 **match**. S2-D3 recorded as Assumption: checkbox on the confirm step, unchecked, details behind "Add details".
+
+- **S2-D1 Where host overrides live until slice 4.** (a) Queue tab: host sees [⋯] per row (Play next, Move up, Move down, Defer singer, Remove) and a header row with mode toggle + Reset to rotation (recommended: §9.3 says overrides are host features of this slice; Queue tab exists at `room-view.tsx:84`; slice 4's control center reuses the same row component); (b) build no override UI now, API + tests only, UI in slice 4.
+- **S2-D2 Songbook content during slice 2.** (a) Empty catalog until slice 5; songbook shows empty state + paste link; tests and e2e insert fixture songs (recommended: "Never fabricate YouTube video IDs"; slice 5 owns verified IDs); (b) run slice 5's seed now before UI work.
+- **S2-D3 Contribute checkbox placement.** (a) On the confirm step for pasted links, unchecked, with optional title/artist/version behind "Add details" (recommended: addendum "Do not require guests to complete these additional fields"); (b) a prompt after reserving.
+
+### Mockups (slice 2, text sketch)
+
+M1 and M2 (approved) stay the layout for Home and Songbook. New screens:
+
+**M5 Queue tab (guest; host adds [⋯] and header controls)**
+```
++--------------------------------------+
+| Queue                                 |
+| Fair rotation · 8 songs left          |
+| [host] [Fair | In order]  Reset order |
++--------------------------------------+
+| UP NEXT                               |
+| 1 [img] Tadhana                  [⋯]  |
+|         Rafa                          |
+| 2 [img] 214                      [⋯]  |
+|         **You** · Kovie               |
+| 3 [img] Halik                    [⋯]  |
+|         JD                            |
++--------------------------------------+
+|  Home     Songbook     Queue          |
++--------------------------------------+
+```
+Guest [⋯] only on own rows (Replace video, Cancel). Host [⋯] sheet: Play next · Move up · Move down · Defer Rafa · Remove. "NOW SINGING" block appears above UP NEXT once slice 3 adds playback.
+
+**M6 Paste link sheet (bottom sheet from Songbook / Home CTA)**
+```
++--------------------------------------+
+| Reserve a song                    [x] |
+| YouTube video link                    |
+| [ https://youtu.be/…        ] [Paste] |
+| Copy a karaoke or videoke link from   |
+| YouTube.        Find on YouTube ↗     |
+|--------------------------------------|
+| [ thumbnail 16:9                    ] |
+| 214 - Rivermaya (Karaoke Version)     |
+| KaraokeChannel                        |
+| ⚠ Someone already reserved this.      |
+| Who's singing?  [ Kovie          v ]  |  ← host only
+| [ ] Add this to the shared songbook   |
+|     Add details ▸                     |
+| [        Reserve song         ]       |
++--------------------------------------+
+```
+Preview appears inline after a valid paste (debounced check), no separate screen.
+
+**M7 Version sheet + Undo toast**
+```
++--------------------------------------+
+| 214 · Rivermaya                   [x] |
+| Pick a version                        |
+| ( ) Karaoke · KaraokeChannel   ★def  |
+| ( ) Female key · OPMKaraoke           |
+| [        Reserve song         ]       |
++--------------------------------------+
+...
+| ✓ 214 reserved · #4 in line   [Undo] |
+```
+
+### Assumptions (slice 2)
+
+- Phoneless singer = GUEST row with `has_phone=false`, no credentials, excluded from presence; listed in host's "Who's singing?" afterwards.
+- Undo = cancel the just-made reservation (normal cancel mutation), toast lasts 6 s.
+- Everyone approved sees the full queue with names (§5.2 "View the upcoming queue").
+- Defer = all of that performer's pending songs `round += 1` (fair). In FIFO the menu item is hidden; host uses Move down instead.
+- Host "Move up/down" freezes current order into `manual_rank` 1..n then swaps; new arrivals sort after ranked items; "Reset to rotation" and mode switch clear ranks.
+- Mode toggle and Reset order are host-only in the Queue header; settings sheet in slice 4 shows the same setting.
+- Replace: allowed on PENDING / NEEDS_REPLACEMENT; keeps `id`, `created_seq`, `round`, `manual_rank`, `pinned_next`.
+- Max pending counts PENDING + NEEDS_REPLACEMENT per performer.
+- "Reserved tonight" = last 10 distinct videos reserved in this room.
+- Search: `similarity()` over title/artist/alias + `ILIKE 'q%'`, threshold 0.2, lower-case; no `unaccent`.
+- Category chips: Popular · OPM · English · Birit · Duets · Tito & Tita · Christmas (from M2).
+- Mobile scope: Mobile-first (D4), carried.
+
+### Done when (slice 2)
+
+- `pnpm typecheck && pnpm lint && pnpm test`: `orderQueue` table tests (brief example; late arrival floor; cancel; defer; FIFO; mode switch both ways; manual rank + new arrival; play next; NEEDS_REPLACEMENT skipped), concurrency test (two parallel reserves → distinct `created_seq`), permission matrix (guest for other = 403, pending guest = 403, STAGE = 403, closed room / reservations off = 409, LOCKED still allows reserve, maxPending, host bypass), idempotent double submit (same key → one row), duplicate warning, replace keeps position, removeGuest cancels songs, oEmbed status map (mocked fetch), search (fixture songs, typo match "tadhna" → Tadhana).
+- `pnpm e2e`: guest pastes a link → reserves → host sees it in Queue; host Play next reorders on guest's screen; axe + no overflow at 320 on Songbook/Queue/paste sheet. Existing `party.spec.ts` updated for new Home copy.
+- `pnpm build` green. Manual: shots of every State above vs `.shots/before/`.
+
+### Skills (slice 2)
+
+`database-migrations` + `ecc:postgres-patterns` (pg_trgm migration, indexes), `mobile-native` + `frontend-a11y` (sheets, toast, row actions), `frontend-design:frontend-design` (Videoke night tokens in `globals.css`), `e2e-testing`.
+
+### You need to do (slice 2)
+
+- [ ] Confirm Coolify's Postgres lets the app user run `CREATE EXTENSION pg_trgm` (or run it once as superuser) before deploying slice 2; migration 0001 fails at boot otherwise.

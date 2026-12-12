@@ -9,7 +9,7 @@ export function testDb(): Db {
   return (shared ??= openDb(TEST_DATABASE_URL, 5));
 }
 
-/** Every table hangs off rooms with ON DELETE CASCADE, so truncating rooms empties the database. */
+/** Room tables hang off rooms with ON DELETE CASCADE; the catalog and metadata tables belong to no room. */
 export async function resetDb(db: Db = testDb()): Promise<void> {
-  await db.execute(sql`TRUNCATE rooms CASCADE`);
+  await db.execute(sql`TRUNCATE rooms, songs, karaoke_versions, video_metadata_cache, catalog_contributions CASCADE`);
 }

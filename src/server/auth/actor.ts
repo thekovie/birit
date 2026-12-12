@@ -2,7 +2,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import { credentials, participants, rooms } from "@/server/db/schema";
 import { forbidden } from "@/server/errors";
-import type { Actor } from "@/lib/permissions";
+import { canUseQueue, type Actor } from "@/lib/permissions";
 import { hashToken } from "./credentials";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,4 +50,10 @@ export async function wasRemoved(db: Db, roomId: string, token: string | undefin
 
 export function requireHost(actor: Pick<Actor, "role">): void {
   if (actor.role !== "HOST") throw forbidden();
+}
+
+/** Songbook, queue and reservations are for approved, non-stage people: a waiting guest gets nothing, not even oEmbed lookups. */
+export async function requireApproved(db: Pick<Db, "select">, actor: Actor): Promise<void> {
+  const [me] = await db.select({ approval: participants.approval }).from(participants).where(eq(participants.id, actor.participantId));
+  if (!me || !canUseQueue(actor, me.approval)) throw forbidden("You can use the queue once the host lets you in.");
 }

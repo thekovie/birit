@@ -3,6 +3,7 @@ export type YouTubeParse =
   | { ok: false; reason: "not_youtube" | "playlist_only" | "shorts" | "malformed" | "invalid_id" };
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+export const isVideoId = (id: string) => VIDEO_ID.test(id);
 const WATCH_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
 const SHORT_HOST = "youtu.be";
 const NOCOOKIE_HOSTS = new Set(["youtube-nocookie.com", "www.youtube-nocookie.com"]);
@@ -56,3 +57,6 @@ export function parseYouTubeUrl(input: string): YouTubeParse {
   }
   return fail("malformed");
 }
+
+/** Thumbnails come from the id alone, so lists never need an oEmbed call. */
+export const thumbnailUrl = (videoId: string) => `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;

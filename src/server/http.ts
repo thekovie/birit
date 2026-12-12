@@ -16,8 +16,8 @@ export function ok<T>(data: T, status = 200): NextResponse {
   return NextResponse.json({ data }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-export function fail(status: number, code: string, message: string): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
+export function fail(status: number, code: string, message: string, details?: Record<string, unknown>): NextResponse {
+  return NextResponse.json({ error: { code, message, ...(details ? { details } : {}) } }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /** Consistent error envelope for every route: known errors say what happened; unknown ones are logged, never leaked. */
@@ -25,7 +25,7 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof AppError) return fail(error.status, error.code, error.message);
+    if (error instanceof AppError) return fail(error.status, error.code, error.message, error.details);
     if (error instanceof ZodError) return fail(422, "INVALID", error.issues[0]?.message ?? "Check what you entered.");
     log.error("request failed", { error });
     return fail(500, "INTERNAL", "Something went wrong on our side. Try again in a moment.");

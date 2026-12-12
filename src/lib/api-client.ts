@@ -4,6 +4,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** Extra data from the server, e.g. `{ existing }` on a 409 DUPLICATE. */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -32,9 +34,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   } catch {
     throw new ApiError(0, "NETWORK", "No connection. Check your data or Wi-Fi and try again.");
   }
-  const body = (await response.json().catch(() => null)) as { data?: T; error?: { code: string; message: string } } | null;
+  const body = (await response.json().catch(() => null)) as { data?: T; error?: { code: string; message: string; details?: Record<string, unknown> } } | null;
   if (!response.ok || body?.data === undefined) {
-    throw new ApiError(response.status, body?.error?.code ?? "UNKNOWN", body?.error?.message ?? "Something went wrong. Try again.");
+    throw new ApiError(response.status, body?.error?.code ?? "UNKNOWN", body?.error?.message ?? "Something went wrong. Try again.", body?.error?.details);
   }
   return body.data;
 }
