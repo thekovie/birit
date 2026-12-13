@@ -1,4 +1,4 @@
-import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { canModifyReservation, canReserveFor, type Actor } from "@/lib/permissions";
 import { computeRound, orderQueue, roundFloor, type QueueRow } from "@/lib/queue/order";
 import { parseName } from "@/lib/name";
@@ -7,18 +7,14 @@ import type { Tx } from "@/server/db/client";
 import { catalogContributions, karaokeVersions, participants, reservations, rooms } from "@/server/db/schema";
 import { AppError, forbidden } from "@/server/errors";
 import type { Applied, RoomRow } from "@/server/mutations";
+import { settle } from "@/server/playback/coordinator";
 import { MAX_PARTICIPANTS } from "@/server/rooms/join";
 import type { ReserveInput, VideoSource } from "./schema";
+import { loadQueueRows } from "./queue-rows";
 import { assertNoDuplicate, resolveVideo, type ResolvedVideo } from "./video";
 
 const missing = () => new AppError(404, "RESERVATION_NOT_FOUND", "That song isn’t in the queue.");
 const personGone = () => new AppError(404, "PERSON_NOT_FOUND", "That person isn’t in this party.");
-
-export const loadQueueRows = (tx: Tx, roomId: string): Promise<(QueueRow & { requesterId: string })[]> =>
-  tx
-    .select({ id: reservations.id, performerId: reservations.performerId, requesterId: reservations.requesterId, status: reservations.status, round: reservations.round, manualRank: reservations.manualRank, pinnedNext: reservations.pinnedNext, createdSeq: reservations.createdSeq })
-    .from(reservations)
-    .where(eq(reservations.roomId, roomId));
 
 /** Host adds a singer who has no phone. Names may repeat; they count toward the party size. */
 export async function createPhonelessSinger(tx: Tx, actor: Actor, rawName: string): Promise<Applied<{ participantId: string }>> {
@@ -82,7 +78,7 @@ export async function reserve(tx: Tx, room: RoomRow, actor: Actor, input: Reserv
 
   const added: QueueRow = { id: row.id, performerId, status: "PENDING", round, manualRank: null, pinnedNext: false, createdSeq };
   const position = orderQueue([...rows, added], room.settings.queueMode).findIndex((r) => r.id === row.id) + 1;
-  return { result: { id: row.id, position, performerId }, event: { type: "reservation.created", payload: { reservationId: row.id, performerId } } };
+  return settle(tx, room.id, { result: { id: row.id, position, performerId }, event: { type: "reservation.created", payload: { reservationId: row.id, performerId } } });
 }
 
 /** A song the caller may change: theirs (asked for or singing) or any, for the host. */
@@ -104,20 +100,23 @@ export async function replaceReservation(tx: Tx, actor: Actor, reservationId: st
     .update(reservations)
     .set({ videoId: video.videoId, versionId: video.versionId, title: video.title, channel: video.channel, thumbnailUrl: video.thumbnailUrl, status: "PENDING", failure: null })
     .where(eq(reservations.id, row.id));
-  return { result: { id: row.id }, event: { type: "reservation.replaced", payload: { reservationId: row.id } } };
+  return settle(tx, row.roomId, { result: { id: row.id }, event: { type: "reservation.replaced", payload: { reservationId: row.id } } });
 }
 
-/** Cancel a waiting song; the same performer's later waiting songs move one round earlier (stored rounds, never recomputed). */
+/** A waiting song left the queue: the same performer's later waiting songs (including ones needing a new video) move one round earlier. Stored rounds are shifted, never recomputed. */
+export async function closeRoundGap(tx: Tx, row: { roomId: string; performerId: string; createdSeq: number }): Promise<void> {
+  await tx
+    .update(reservations)
+    .set({ round: sql`GREATEST(round - 1, 0)` })
+    .where(and(eq(reservations.roomId, row.roomId), eq(reservations.performerId, row.performerId), inArray(reservations.status, ["PENDING", "NEEDS_REPLACEMENT"]), sql`created_seq > ${row.createdSeq}`));
+}
+
+/** Cancel a waiting song. */
 export async function cancelReservation(tx: Tx, actor: Actor, reservationId: string): Promise<Applied<{ id: string }>> {
   const row = await loadOwn(tx, actor, reservationId);
   if (row.status === "CANCELLED") return { result: { id: row.id }, event: null };
   if (row.status !== "PENDING" && row.status !== "NEEDS_REPLACEMENT") throw new AppError(409, "NOT_CANCELLABLE", "That song is already being sung.");
   await tx.update(reservations).set({ status: "CANCELLED", pinnedNext: false, finishedAt: sql`now()` }).where(eq(reservations.id, row.id));
-  if (row.status === "PENDING") {
-    await tx
-      .update(reservations)
-      .set({ round: sql`GREATEST(round - 1, 0)` })
-      .where(and(eq(reservations.roomId, row.roomId), eq(reservations.performerId, row.performerId), eq(reservations.status, "PENDING"), sql`created_seq > ${row.createdSeq}`));
-  }
-  return { result: { id: row.id }, event: { type: "reservation.cancelled", payload: { reservationId: row.id, performerId: row.performerId } } };
+  await closeRoundGap(tx, row);
+  return settle(tx, row.roomId, { result: { id: row.id }, event: { type: "reservation.cancelled", payload: { reservationId: row.id, performerId: row.performerId } } });
 }

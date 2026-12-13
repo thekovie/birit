@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import { log } from "@/lib/logger";
 import { resolveActor, wasRemoved } from "@/server/auth/actor";
-import { credentialCookieName } from "@/server/auth/credentials";
+import { credentialCookieName, stageCookieName } from "@/server/auth/credentials";
 import { getDb } from "@/server/db/client";
 import { AppError, notFound } from "@/server/errors";
 import type { Actor } from "@/lib/permissions";
@@ -74,14 +74,21 @@ export function idempotencyKey(request: Request): string {
   return key;
 }
 
+async function actorFromCookie(roomId: string, cookieName: string, cookie: "phone" | "stage"): Promise<Actor> {
+  const token = (await cookies()).get(cookieName)?.value;
+  const actor = await resolveActor(getDb(), roomId, token, cookie);
+  if (actor) return actor;
+  if (await wasRemoved(getDb(), roomId, token)) throw new AppError(403, "REMOVED", "The host removed you from this party.");
+  throw notFound();
+}
+
 /**
  * The caller's identity in this room, from their cookie. Strangers get "not found", not a hint the room exists.
  * A removed guest gets 403 REMOVED so their open screen can say so.
  */
-export async function requireActor(roomId: string): Promise<Actor> {
-  const token = (await cookies()).get(credentialCookieName(roomId))?.value;
-  const actor = await resolveActor(getDb(), roomId, token);
-  if (actor) return actor;
-  if (await wasRemoved(getDb(), roomId, token)) throw new AppError(403, "REMOVED", "The host removed you from this party.");
-  throw notFound();
+export const requireActor = (roomId: string): Promise<Actor> => actorFromCookie(roomId, credentialCookieName(roomId), "phone");
+
+/** The paired stage screen, from its own cookie only: a host or guest credential never passes. A replaced stage gets 403 REMOVED. */
+export async function requireStage(roomId: string): Promise<Actor> {
+  return actorFromCookie(roomId, stageCookieName(roomId), "stage");
 }

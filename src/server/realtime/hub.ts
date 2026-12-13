@@ -77,9 +77,12 @@ class Hub {
     else map.set(key, next);
   }
 
-  /** Returns an unsubscribe function, or null when a connection cap is reached. */
-  async subscribe(roomId: string, participantId: string, address: string, subscriber: Subscriber): Promise<(() => void) | null> {
-    if (this.total >= MAX_STREAMS || (this.perParticipant.get(participantId) ?? 0) >= MAX_STREAMS_PER_PARTICIPANT || (this.perAddress.get(address) ?? 0) >= MAX_STREAMS_PER_ADDRESS) return null;
+  /**
+   * Returns an unsubscribe function, or null when a connection cap is reached. The stage screen is exempt from the
+   * per-address cap (it shares the party's Wi-Fi address with the phones) and is never listed as present.
+   */
+  async subscribe(roomId: string, participantId: string, address: string, subscriber: Subscriber, isStage = false): Promise<(() => void) | null> {
+    if (this.total >= MAX_STREAMS || (this.perParticipant.get(participantId) ?? 0) >= MAX_STREAMS_PER_PARTICIPANT || (!isStage && (this.perAddress.get(address) ?? 0) >= MAX_STREAMS_PER_ADDRESS)) return null;
     // Reserve the slot before waiting for LISTEN, so a burst at cold start cannot overshoot the caps.
     this.total += 1;
     this.count(this.perParticipant, participantId, 1);
@@ -88,9 +91,11 @@ class Hub {
     set.add(subscriber);
     this.subscribers.set(roomId, set);
     const inRoom = this.connected.get(roomId) ?? new Map<string, number>();
-    this.count(inRoom, participantId, 1);
-    this.connected.set(roomId, inRoom);
-    this.schedulePresence(roomId);
+    if (!isStage) {
+      this.count(inRoom, participantId, 1);
+      this.connected.set(roomId, inRoom);
+      this.schedulePresence(roomId);
+    }
     let active = true;
     const release = () => {
       if (!active) return;
@@ -98,11 +103,14 @@ class Hub {
       this.total -= 1;
       this.count(this.perParticipant, participantId, -1);
       this.count(this.perAddress, address, -1);
-      this.count(inRoom, participantId, -1);
-      if (inRoom.size === 0) this.connected.delete(roomId);
+      if (!isStage) {
+        this.count(inRoom, participantId, -1);
+        // A stage holds a throwaway map; only the room's live map may be dropped.
+        if (inRoom.size === 0 && this.connected.get(roomId) === inRoom) this.connected.delete(roomId);
+      }
       set.delete(subscriber);
       if (set.size === 0) this.subscribers.delete(roomId);
-      else this.schedulePresence(roomId);
+      else if (!isStage) this.schedulePresence(roomId);
     };
     try {
       await this.ensureListening();

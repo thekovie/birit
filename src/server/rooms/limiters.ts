@@ -21,6 +21,11 @@ const joinPerAddress = () => singleton("join-address-limiter", () => createRateL
 const recoverPerRoom = () => singleton("recover-room-limiter", () => createRateLimiter({ limit: 10, windowMs: HOUR_MS }));
 const recoverPerAddress = () => singleton("recover-address-limiter", () => createRateLimiter({ limit: 100, windowMs: HOUR_MS }));
 
+// A 6-digit code is guessable, so tries are scarce: per address a few a minute and a few dozen an hour, with a lower
+// ceiling for everyone together (address rotation can't evict the shared counter).
+const pairPerMinute = () => singleton("stage-pair-minute-limiter", () => createTieredLimiter({ limit: 10, windowMs: 60_000 }, { limit: 200, windowMs: 60_000 }));
+const pairPerHour = () => singleton("stage-pair-hour-limiter", () => createRateLimiter({ limit: 30, windowMs: HOUR_MS }));
+
 function check(hit: Hit, what: string): void {
   if (!hit.allowed) throw new AppError(429, "RATE_LIMITED", `Too many ${what} from this connection. Try again in ${minutes(hit.retryAfterMs)} minutes.`);
 }
@@ -33,4 +38,8 @@ export function limitJoin(ip: string, roomId: string): void {
 export function limitRecover(ip: string, roomId: string): void {
   check(recoverPerAddress().hit(ip), "recovery attempts");
   check(recoverPerRoom().hit(`${ip}:${roomId}`), "recovery attempts");
+}
+export function limitStagePair(ip: string): void {
+  check(pairPerMinute().hit(ip), "tries");
+  check(pairPerHour().hit(ip), "tries");
 }

@@ -5,7 +5,7 @@ import { createParty, joinParty, newPhone, readRecoveryCode } from "./support/he
 test("host creates a party, guests join, identity survives reload and recovery", async ({ page, browser }) => {
   const { roomId, code } = await createParty(page, "Ate Joy", "Birthday ni Lola");
   await expect(page.getByRole("heading", { level: 1, name: "Birthday ni Lola" })).toBeVisible();
-  await expect(page.getByText("No one’s singing yet")).toBeVisible();
+  await expect(page.getByText("No stage connected")).toBeVisible();
   await expect(page.getByText("Save your recovery code")).toBeVisible();
 
   const guest = await newPhone(browser);
@@ -71,7 +71,7 @@ test("pages are accessible and fit a 320px phone", async ({ page, browser }) => 
   await page.getByLabel("Your name").fill("Ate Joy");
   await page.getByRole("button", { name: "Start the party" }).click();
   await expect(page).toHaveURL(/\/p\//, { timeout: 20_000 });
-  await expect(page.getByText("No one’s singing yet")).toBeVisible();
+  await expect(page.getByText("No stage connected")).toBeVisible();
   const code = (await page.getByTestId("room-code").textContent())!.trim();
   await expectNoOverflow(page, "room");
   await axeClean(page, "room");

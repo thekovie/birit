@@ -19,6 +19,10 @@ const COOKIE_PREFIX = "birit_r_";
 /** One cookie per room, so a phone can host one party and be a guest at another. */
 export const credentialCookieName = (roomId: string) => `${COOKIE_PREFIX}${roomId}`;
 
+const STAGE_COOKIE_PREFIX = "birit_s_";
+/** The stage screen's own cookie: a stage opened in the host's browser must not overwrite the host's. */
+export const stageCookieName = (roomId: string) => `${STAGE_COOKIE_PREFIX}${roomId}`;
+
 export const CREDENTIAL_MAX_AGE_S = 60 * 60 * 24 * 7;
 
 export function credentialCookieOptions(appUrl: string) {

@@ -303,13 +303,13 @@ async function seedRow(room: Room, performerId: string, requesterId: string, lab
     VALUES (${room.id}, ${requesterId}, ${performerId}, ${videoId}, ${status}, ${"Seeded " + label}, 'Seed Channel', ${"https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg"}, ${seq}, ${round}, ${done ? new Date() : null}) RETURNING id`;
   return { id: r.id as string, videoId };
 }
-/** A STAGE credential forged in the database (no pairing route exists in slice 2). */
+/** A STAGE credential forged in the database, in the stage's own cookie (it never opens the guest routes: those answer 404). */
 async function mkStage(room: Room): Promise<Jar> {
   const token = randomBytes(32).toString("base64url");
   const [p] = await sql`INSERT INTO participants (room_id, display_name, role, has_phone, approval) VALUES (${room.id}, 'Stage', 'STAGE', true, 'APPROVED') RETURNING id`;
   await sql`INSERT INTO credentials (hash, room_id, participant_id, type) VALUES (${sha256(token)}, ${room.id}, ${p.id}, 'STAGE')`;
   const jar = new Jar();
-  jar.cookies.set(`birit_r_${room.id}`, token);
+  jar.cookies.set(`birit_s_${room.id}`, token);
   return jar;
 }
 
@@ -628,7 +628,7 @@ sc("R14", "not allowed to use the queue: pending guest, STAGE, removed guest, st
   await stubReset();
   const base = await roomRow(room.id);
   const z2 = vid("Z2");
-  for (const [who, jar, expect] of [["pending guest", pending.jar, [403]], ["STAGE", stage, [403]], ["removed guest", gone.jar, [401, 403, 404]], ["no cookie", stranger, [401, 403, 404]], ["other room's host token", swapped, [401, 403, 404]]] as const) {
+  for (const [who, jar, expect] of [["pending guest", pending.jar, [403]], ["STAGE", stage, [404]], ["removed guest", gone.jar, [401, 403, 404]], ["no cookie", stranger, [401, 403, 404]], ["other room's host token", swapped, [401, 403, 404]]] as const) {
     const r = await reserve(room, jar, { videoId: vid("Z1") });
     t.status(r, [...expect], `${who}: reserve`);
     t.envelope(r, `${who}: reserve envelope`);
@@ -822,7 +822,7 @@ sc("C2", "cancel permissions and bad targets", async (t) => {
   const og = await mkGuest(other, "Oz");
   const O = await reserveOk(t, other, og.jar, "O");
   const rev = (await roomRow(room.id)).revision;
-  for (const [who, jar, ex] of [["other guest", b.jar, [403]], ["pending guest", pending.jar, [403]], ["STAGE", stage, [403]], ["no cookie", new Jar(), [401, 403, 404]], ["other room's host", other.host, [401, 403, 404]]] as const) {
+  for (const [who, jar, ex] of [["other guest", b.jar, [403]], ["pending guest", pending.jar, [403]], ["STAGE", stage, [404]], ["no cookie", new Jar(), [401, 403, 404]], ["other room's host", other.host, [401, 403, 404]]] as const) {
     const r = await rsvPost(room, jar, A.id, "cancel");
     t.status(r, [...ex], `${who} cannot cancel Ann's song`);
     t.envelope(r, `${who} envelope`);
@@ -1161,13 +1161,13 @@ sc("H6", "host-only endpoints refuse pending guests and the stage screen", async
   const A = await reserveOk(t, room, gA.jar, "A");
   const rev = (await roomRow(room.id)).revision;
   for (const [who, jar] of [["pending guest", pending.jar], ["STAGE", stage]] as const) {
-    t.status(await rsvPost(room, jar, A.id, "move", { direction: "up" }), 403, `${who}: move`);
-    t.status(await rsvPost(room, jar, A.id, "play-next"), 403, `${who}: play-next`);
-    t.status(await post(`/api/rooms/${room.id}/performers/${gA.pid}/defer`, { jar, body: {} }), 403, `${who}: defer`);
-    t.status(await post(`/api/rooms/${room.id}/queue/reset`, { jar, body: {} }), 403, `${who}: reset`);
-    t.status(await post(`/api/rooms/${room.id}/queue/mode`, { jar, body: { mode: "fifo" } }), 403, `${who}: mode`);
-    t.status(await rsvPost(room, jar, A.id, "cancel"), 403, `${who}: cancel`);
-    t.status(await rsvPost(room, jar, A.id, "replace", { videoId: vid("RR") }), 403, `${who}: replace`);
+    t.status(await rsvPost(room, jar, A.id, "move", { direction: "up" }), who === "STAGE" ? 404 : 403, `${who}: move`);
+    t.status(await rsvPost(room, jar, A.id, "play-next"), who === "STAGE" ? 404 : 403, `${who}: play-next`);
+    t.status(await post(`/api/rooms/${room.id}/performers/${gA.pid}/defer`, { jar, body: {} }), who === "STAGE" ? 404 : 403, `${who}: defer`);
+    t.status(await post(`/api/rooms/${room.id}/queue/reset`, { jar, body: {} }), who === "STAGE" ? 404 : 403, `${who}: reset`);
+    t.status(await post(`/api/rooms/${room.id}/queue/mode`, { jar, body: { mode: "fifo" } }), who === "STAGE" ? 404 : 403, `${who}: mode`);
+    t.status(await rsvPost(room, jar, A.id, "cancel"), who === "STAGE" ? 404 : 403, `${who}: cancel`);
+    t.status(await rsvPost(room, jar, A.id, "replace", { videoId: vid("RR") }), who === "STAGE" ? 404 : 403, `${who}: replace`);
   }
   t.eq((await roomRow(room.id)).revision, rev, "nothing changed");
   void hostPid;

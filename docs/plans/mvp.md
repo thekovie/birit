@@ -8,8 +8,8 @@ The MVP is five slices. Each slice is one session (`/workflow:kickoff slice N of
 | Slice | Scope | Status |
 |---|---|---|
 | 1 | Foundation: scaffold from salo's core, schema, rooms, sessions, realtime, YouTube URL normaliser, design tokens, brand, embed PoC | landed (PR #1) |
-| 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR pending) |
-| 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | planned |
+| 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR #2) |
+| 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | landed (PR pending) |
 | 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | planned |
 | 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | planned (can run in parallel with 2–4) |
 
@@ -127,6 +127,8 @@ New pieces:
 10. **Rate limits** re-tuned for a party behind one IP: join keyed on (address, room), ceiling ≥60 per 10 min; stage exempt from the per-address stream cap; 6-digit pairing code gets a tiered limiter plus a cap on live codes (10-min expiry).
 11. **Names** also strip bidi overrides/isolates (U+202A–202E, U+2066–2069), U+200B, U+FEFF; keep ZWJ/ZWNJ. Guest titles clamp to 2 lines; stage singer name fits to width, 2 lines max.
 12. **Graceful shutdown** (SIGTERM: stop accepting, close SSE streams, drain DB pool) + structured JSON logs; salo has neither.
+
+> Stage details in items 2–3 and the Schema's `stages`/`stage_commands`/`session_no`/`pinned_next_id` are superseded by **Slice 3** below (`run_no`, lease + command ack on `playback`, stage reconciles to state).
 
 **Rejected:** Vite + Fastify + Socket.IO (the brief's suggested stack). It gives native acks but means rebuilding auth-on-upgrade, durable replay, caps and the Coolify/Traefik path that salo already proved (`PROJECT_LOG.md:137` measured 75 ms through Traefik). Acks over POST plus durable events give the same guarantees with less new code.
 
@@ -302,7 +304,7 @@ Manual (owner, in docs/qa-checklist.md): real YouTube playback on a laptop → T
 
 ## Slice 2: reservations, queue engine, host overrides, songbook, metadata
 
-Status: landed (PR pending)
+Status: landed (PR #2)
 
 Trace: researcher brief 2026-12-12 (this section cites it); baseline shots `.shots/before/` (guest-home 320/390/768/1280, guest-menu-390, host-home 390/1280, host-menu-390, guest-long-name-390, each with geometry JSON). Old slice 1 `.shots/after/` + `.shots/qa/` still sit next to it (a hook blocked deleting them).
 
@@ -486,3 +488,284 @@ Preview appears inline after a valid paste (debounced check), no separate screen
 ### You need to do (slice 2)
 
 - [ ] Confirm Coolify's Postgres lets the app user run `CREATE EXTENSION pg_trgm` (or run it once as superuser) before deploying slice 2; migration 0001 fails at boot otherwise.
+
+## Slice 3: stage, playback, commands + acks, auto-progression, failures
+
+Status: landed (PR pending)
+
+Trace: researcher brief 2026-12-13 (cited below). Baseline `.shots/before/` (guest-home empty/with-songs 390+320, host-home 390/1280, queue-tab guest/host 390, host row menu, queue host 1280, stage-poc 1280×720/1920×1080, `/stage` 404), each with geometry JSON. Slice 2 shots moved to `.shots-slice2-old/` (untracked).
+
+### Ask ledger (slice 3)
+
+| # | User's words (quoted) | Planned change | Status |
+|---|---|---|---|
+| 4 | "The host should be able to lock their phone, close their browser, or temporarily disconnect without interrupting the karaoke session" (§4.3) | Server calls the next song inside queue/stage mutations; stage runs the countdown and reports; host never in the loop | done |
+| 5 | "YouTube must never automatically take over the application's queue" (§4.4); "Do not automatically play YouTube recommendations or Mix entries" (§10) | `loadVideoById` only, player hidden + stopped on ENDED, never `loadPlaylist` | done |
+| 8 | Stage responsibilities list; "The stage must have separate authentication from guests and hosts" (§5.3) | STAGE participant + own cookie `birit_s_<roomId>` + `requireStage`; idle/transition/playback screens show singer, upcoming, QR | done |
+| 12.10 | "Use short-lived pairing codes or secure pairing tokens. Support opening the stage in a new browser tab for a laptop connected to a projector." (§12.10) | Host "Connect a stage" sheet: 6-digit code (10 min, one live per room) + "Open stage on this device" (new tab, code in URL fragment) | done |
+| 12.11 | "The QR code must be sufficiently large to scan from a reasonable distance. Provide a readable room code and short joining URL as fallbacks." | Idle screen: SVG QR ≥ 40vh, room code in `.led`, short URL, participant count | done |
+| 12.12 | "The singer's name should be the dominant information… Avoid lengthy transitions" | Transition screen: name dominant, song/artist, countdown (`countdownS`, default 5), "Next after X" | done |
+| 12.13 | "The embedded player must occupy most of the available screen. Do not obscure the YouTube player… Place custom metadata outside the player." | Top bar (NOW SINGING · title) + 16:9 player + bottom bar (UP NEXT · N songs remaining); nothing overlays the iframe | done |
+| 12.14 | "Allow reservations to continue while playback is paused for a break." | Minimal break (S3-D2 a): host "Take a break" → current song finishes → BREAK screen (QR + songs waiting); reservations continue; Resume calls next | done |
+| 12.15 | "Avoid exposing technical stack traces or player error codes to the audience. Provide actionable details on the host and affected guest interfaces." | Stage error card (no codes) ~4 s, then next; host "Needs attention" row with plain reason; singer Home banner with Replace | done |
+| 14 | "Use the official YouTube IFrame Player API" (§7.2) | Official `iframe_api`, `YT.Player`, `rel=0`, `playsinline=1` | done |
+| 17 | §7.5 failure list + rules 1–6, "Do not endlessly retry failed videos" | Error table in Approach item 3; one retry max for code 5 / timeout; NEEDS_REPLACEMENT keeps position; host Try again / Replace / Drop; singer Replace | done |
+| 20 | "Do not unexpectedly change the current song or already announced next singer" (§9.1) | Next head pinned when a song is CALLED (shown on 12.12 "Next after"), pin cleared when it is itself called | done |
+| 21 | §10 state machine + "Important behavior" list (one stage, lease, stale connections, command ids, acks, idempotent completion, stale events, double skip, host disconnect, refresh recovery, position, autoplay activation) | `playback` row (state, run_no, command id/ack, lease); every report carries `runNo`; skip carries `reservationId`; stage reconciles to server state | done |
+| 19b | "Skip/Restart are playback → slice 3" (slice 2 ledger) | Host Skip · Restart · Pause/Resume on the Now singing card | done |
+| 44 | "Flag the affected version… Do not mark… permanently unavailable based solely on a temporary network interruption" (addendum) | Errors 100/101/150 on a reservation with `version_id` → `failure_count`+1, room added to `last_failure_rooms`; 2 distinct rooms → UNAVAILABLE; 2/5/timeout never count | done |
+| FU3 | Follow-up #3: "A song waiting for a new video between two pending songs can share a round after a cancel" | Cancel's round decrement also shifts the performer's later NEEDS_REPLACEMENT rows; test case | done |
+
+### Today
+
+- No `playback`, `stage_pairings`, `stages`, `stage_commands` tables; next migration `0003` (`drizzle/meta/_journal.json`). `ROLES` incl. STAGE (`schema.ts:17`), `credentials.type` (`:77`), `participantId` NOT NULL (`:75`). Reservation statuses already include CALLED/PLAYING/NEEDS_REPLACEMENT, `failure` jsonb, `finishedAt`, `pinnedNext` (`schema.ts:140,166-169`); `karaokeVersions.failureCount/lastFailureRooms` (`:210-211`).
+- STAGE already excluded from counts/lists/queue use (`snapshot.ts:62`, `reserve.ts:28,45`, `join.ts:28,57`, `permissions.ts:13`).
+- **Cookie clash:** one cookie `birit_r_<roomId>` per room (`credentials.ts:18-20`) read by `requireActor` (`http.ts:82`); a stage opened in the host's browser would overwrite the host. → separate stage cookie.
+- Events carry payload (`events.ts:41`) but `use-room` only refetches (`use-room.ts:70-72`) and replay can `resync` and drop payloads (`events.ts:31,38`) → stage reads commands from a snapshot, not event payloads.
+- Stream caps per address 64 (`hub.ts:7-13`); `subscribe` has no role. Background-timer pattern: `instrumentation-node.ts:17-27` (`setInterval().unref()`). Actor-less `commitEvent` precedent `join.ts:68`.
+- Snapshot `queue` already leads with CALLED/PLAYING (`snapshot.ts:32-33`); no `playback` field. Home "NOW SINGING" stub `home-tab.tsx:26-32`; Queue tab renders PENDING only (`queue-tab.tsx:16`), so NEEDS_REPLACEMENT is invisible there. Cancel rejects CALLED/PLAYING (`reserve.ts:111-123`); `removeGuest` cancels only PENDING/NEEDS_REPLACEMENT (`people.ts:29-32`).
+- `/stage-poc` (`stage-poc.tsx`): script injection after Start tap, `YT.Player {rel:0, playsinline:1, autoplay:1, origin}`, `loadVideoById`, wake lock once. Real playback never verified. CSP stage flag = `pathname.startsWith("/stage")` (`proxy.ts:38`, `csp.ts:14,18,24`), so `/stage` + `/stage/<id>` already get `iframe_api` + `frame-src youtube.com`. `Referrer-Policy: strict-origin-when-cross-origin` global (`next.config.ts:16`). Plan item 9's `/r/` no-referrer clash doesn't exist here.
+- Settings: `countdownS` 5 (0–30), `autoAdvance` true, unused (`settings.ts:8,10,20`).
+- QR: `qrcode` client-side in `invite-sheet.tsx:23` (560px PNG — soft on a TV).
+- Logger redacts keys matching `/session/i` (`logger.ts:5`) → name the counter `runNo`, not `session_no`.
+- Mobile/TV baseline: viewport-fit cover, theme-color, tap highlight off, 16px inputs, `dvh`, overscroll none all present (`layout.tsx:40-46`, `globals.css:71-118`). Missing for stage: fixed full-viewport no-scroll shell, any `clamp()`/`vw` type scale, wake-lock re-acquire on `visibilitychange`.
+- e2e: no `window.YT` stub; build+start on :3110 with oEmbed stub :3111 (`playwright.config.ts:22-34`); Pixel 7 project only.
+
+### Approach
+
+**Server state is the desired state; the stage reconciles to it.** One `playback` row per room is the truth. Host actions and stage reports are `runMutation`s that change it and emit an event; the stage refetches its snapshot on every event and makes the player match. No command payloads ride on events, so a resync or replay can't lose or replay a command.
+
+1. **Migration `0003`**
+   - `playback` (room_id pk FK cascade, `state` IDLE|CALLED|LOADING|PLAYING|PAUSED|BREAK, `reservation_id` null, `run_no` int, `command_id` uuid, `command_kind` text, `command_at`, `acked_command_id` uuid null, `position_s` real, `duration_s` real null, `position_at`, `retries` int, `stage_participant_id` null, `lease_expires_at` null, `stage_state` text null (`ok`|`needs_tap`|`config_error`|`player_error`), `break_pending` bool, `updated_at`). Row created lazily (upsert) on first use.
+   - `stage_pairings` (code_hash pk, room_id FK cascade, expires_at, used_at). One live code per room (new code deletes the old).
+   - Drops the plan's `stages` and `stage_commands` tables and `playback.pinned_next_id`: the lease lives on `playback`, the latest command id + ack on `playback`, the pin stays `reservations.pinned_next` (one source).
+2. **Stage identity** (`src/server/stage/*`): pairing creates a hidden STAGE participant (APPROVED, excluded everywhere already) + STAGE credential in cookie `birit_s_<roomId>`; `requireStage(roomId)` reads only that cookie and checks role STAGE. Pairing a new stage sets `removedAt` on the old stage participant + revokes its credential → its stream gets `session.revoked` (`stream.ts:55-58`) → "This screen was replaced". Stream subscribe skips the per-address cap for STAGE.
+3. **Pairing**
+   - Host `POST /api/rooms/[id]/stage/pairing` → `{code}` (6 digits, 10 min, hashed). Sheet polls nothing: it closes on the `stage.connected` event.
+   - `/stage` page: 6-digit entry → `POST /api/stage/pair {code}` → sets cookie, returns `roomId` → `/stage/<roomId>`. Tiered limiter by address (salo pattern: 10/min, 30/h); wrong/expired/used code → one plain message.
+   - "Open stage on this device": same code, `window.open('/stage#<code>')`; `/stage` auto-submits a fragment code (never sent to server logs or link-preview bots; claim is a POST).
+4. **Coordinator** (`src/server/playback/coordinator.ts`, pure-ish functions called inside `runMutation` applies):
+   - `callNextIfReady(tx, roomId)`: if state IDLE (or after a song ends) and stage lease live and state ≠ BREAK and `orderQueue` has a head → head becomes CALLED (pin cleared), `run_no`+1, state CALLED, then the new head of the remaining order gets `pinned_next=true` (announced next). Empty → IDLE.
+   - Called from: `reserve`, `replaceReservation`, `cancelReservation`, `removeGuest`, host Play next/Move/Defer/Reset/mode, stage start/connect, end-of-break, and every end-of-song transition. Only acts when idle, so it never disturbs a current song.
+   - Stage reports `POST /api/rooms/[id]/stage/report {runNo, kind, positionS?, durationS?, code?}`; a `runNo` ≠ current is a 200 no-op (stale). Kinds: `loading` (CALLED→LOADING after countdown), `playing` (→PLAYING; reservation PLAYING), `paused`/`resumed` acks, `ended` (reservation COMPLETED, `finishedAt`, then `callNextIfReady`), `error {code}` (table below), `needs_tap` / `config_error` (host notice only).
+   - Ends are idempotent: second `ended` for the same `runNo` finds the run already finished → no-op.
+   - Position: stage `POST stage/position {runNo, positionS}` every 10 s and heartbeat `POST stage/heartbeat` every 15 s are plain guarded `UPDATE`s (no revision, no event). Lease = 45 s.
+   - Sweeper (`instrumentation-node.ts`, every 10 s): lease lapsed and not yet flagged → lock room, `commitEvent('stage.disconnected')` actor-less. Playback state is kept; host sees "Stage disconnected". A reconnecting stage resumes the current run at `position_s − 3`.
+5. **Host commands** `POST /api/rooms/[id]/playback/{skip,restart,pause,resume}` (`requireHost`), body `{reservationId}`:
+   - Each sets a fresh `command_id` + kind + `command_at` and emits `playback.command`.
+   - Skip: server ends the run itself (reservation SKIPPED, `callNextIfReady`); a skip whose `reservationId` isn't current is a no-op → double skip skips one song.
+   - Restart: `run_no`+1, same reservation, state LOADING, position 0.
+   - Pause/Resume: state PAUSED/PLAYING (reservation stays PLAYING).
+   - Stage acks via `POST stage/ack {commandId}` after acting (sets `acked_command_id`, emits event). Host shows "Stage not responding" when `command_id ≠ acked_command_id` 3 s after `command_at` (client timer, compared against server time from the snapshot `serverNow`). Stage ignores a command whose `command_at` is > 10 s before `serverNow`; Skip is never auto-retried.
+6. **Failures** (stage-detected, reported as `error`):
+
+   | Code | Handling |
+   |---|---|
+   | 2, 100, 101, 150 | permanent: reservation NEEDS_REPLACEMENT, `failure {code, reason}`; 100/101/150 + `version_id` → catalog failure count (2 distinct rooms → UNAVAILABLE) |
+   | 5, or no PLAYING within 20 s of load | first time: `retries`+1, `run_no`+1, reload once; second time: NEEDS_REPLACEMENT, never counted toward catalog |
+   | 153 | `stage_state=config_error`; host sees "Stage configuration problem", treated as permanent for this song |
+   | autoplay blocked | not a failure: stage shows "Tap to start", `stage_state=needs_tap`, 20 s timer starts only after the tap |
+
+   After any failure: `callNextIfReady`. Stage shows the 12.15 card ~4 s then the next transition. Host: "Needs attention" section at the top of Queue tab with the plain reason and Try again (→ PENDING, keeps round) / Replace / Drop (→ FAILED). Singer: Home banner "Your video couldn't play — replace it" with Replace (existing sheet). The replace screen's "other versions of the same song" offer from Approach item 3 is kept: version sheet first when `version_id` has other published versions.
+7. **Stage client** (`src/app/stage/[id]/`, own hook `useStage` built on the same EventSource + refetch pattern but hitting `/api/rooms/[id]/stage/{snapshot,events}`):
+   - Start gate (tap → load `iframe_api`, fullscreen request, wake lock, re-acquired on `visibilitychange`).
+   - Screens: idle (QR), transition (countdown local, from `countdownS`; 0 → straight to loading), playback, paused (player paused, small "Paused" label in the top bar, never over the player), error card, break (if S3-D2 a), replaced, disconnected/reconnecting pill, room closed.
+   - Player hidden + `stopVideo()` on ENDED and whenever the server's reservation/run changes.
+   - Fixed `h-dvh overflow-hidden` shell, `clamp()`/`vh`-based type tokens added to `globals.css` for 720p→4K. QR as SVG (`QRCode.toString({type:'svg'})`).
+   - `window.YT` types moved to `src/lib/youtube-player.d.ts` (one declaration).
+8. **Phone UI**: Home "NOW SINGING" card shows singer + title + state (Up next countdown / Playing / Paused / Stage disconnected / no stage); "Your turn" says "You're singing now!" / "You're up — get ready!" when mine is PLAYING/CALLED. Queue tab gets NOW SINGING above UP NEXT and the host's Needs attention section. Host gets Skip / Restart / Pause controls on the Home card (S3-D1) and a "Stage" button in the room header opening the Connect-a-stage sheet. Elapsed time interpolated from `position_s` + `position_at` while PLAYING (refreshed on any event).
+9. **Keep `/stage-poc`** (S3-D4) until the owner's HTTPS smoke passes; delete in slice 4. e2e covers `/stage` with a stubbed `iframe_api` (`page.route` fulfils a fake `YT.Player` that can emit PLAYING/ENDED/error on demand).
+
+**Rejected:** command rows delivered as event payloads with per-command ack tables (plan B): payloads are dropped on resync (`events.ts:31,38`) and it adds two tables nothing in the brief needs.
+
+### Reuse
+
+`runMutation`/`commitEvent` (actor-less like `join.ts:68`), `issueCredential` + `hashToken` + `lookup`, `openEventStream`, `getSnapshot` (extended with `playback`), `orderQueue` (head + announced next), `createRateLimiter`, `randomCode` style for the 6-digit code, `qrcode` + `inviteUrl`, `ConnectionPill`, `LogoMark`, `Button`, vaul `Drawer` (Connect-a-stage sheet), toast, existing Replace sheet + version sheet, `instrumentation-node.ts` interval pattern, test helpers `tests/helpers/{db,http,party}.ts`, e2e `newPhone/createParty/joinParty` + oEmbed stub. `useStage` and `useRoom` share the EventSource/refetch/retry core: extract it from `use-room.ts` into one function both call, don't copy it.
+
+### Not doing (slice 3)
+
+Theater layout (P1); host control center layout, settings sheet, Guests tab (slice 4); guest playback controls (`guestPlayback` stays false); `autoAdvance=false` behaviour (setting left unused; slice 4 settings may expose it); co-host; seeking; volume control; multi-stage per room (newest wins); a stage audit log; SIGTERM/logs (slice 4); claiming 153 handling works before a real HTTPS test.
+
+### States
+
+- **Stage** (1280×720, 1920×1080, 3840×2160): `/stage` code entry (default, wrong/expired code, rate-limited, auto-submitting from fragment); start gate; idle with QR (0 and 8 connected); transition countdown (with and without "Next after"); loading; playing; paused; "Tap to start" (autoplay blocked); error card; break (if S3-D2 a); replaced by another stage; reconnecting; room closed; long singer name (2 lines, fit to width); long title.
+- **Host phone** (390, 320, 1280): no stage → "Connect a stage" CTA on the card; Connect sheet (code + Open on this device + waiting → closes on connect); stage connected + idle (queue empty); countdown; playing with Skip/Restart/Pause; paused with Resume; command pending; "Stage not responding"; "Stage disconnected"; "Stage needs a tap"; "Stage configuration problem"; Needs attention row (Try again/Replace/Drop); Skip in flight (button disabled).
+- **Guest phone** (390, 320): someone singing; I'm up next (CALLED); I'm singing; my song failed banner; nothing playing (stage idle/no stage).
+- **Queue tab**: NOW SINGING row above UP NEXT; announced next marked; Needs attention (host only); empty.
+
+### Review fixes (plan-critic 2026-12-13, binding; override Approach where they differ)
+
+1. **Start + lease:** `/api/stage/pair` only issues the cookie and emits `stage.paired` (Connect sheet closes on it; host card shows "Stage paired — tap Start on the screen"). `POST /api/rooms/[id]/stage/start` (`requireStage`, runMutation) — on the start-gate tap and on every stage page load after the gate — sets `stage_participant_id` + lease, emits `stage.connected`, calls `callNextIfReady`.
+2. **Sweeper marker:** sweeper sets `lease_expires_at = NULL` (keeps `stage_participant_id`), locks the room, emits `stage.disconnected` once. Snapshot derives `stage: none | paired | connected | disconnected`.
+3. **Replace stage:** pairing a new stage emits `participant.removed {participantId: oldStageId}` in the same commit, so `stream.ts:55-58` revokes the old stream at once.
+4. **More routes** (`requireHost`): `POST reservations/[rid]/retry` (NEEDS_REPLACEMENT → PENDING, `failure` cleared, `callNextIfReady`), `POST reservations/[rid]/drop` (→ FAILED, decrements later PENDING + NEEDS_REPLACEMENT rounds like cancel), and `playback/break` + `playback/resume-break` if S3-D2 (a).
+5. **Pinning:** `callNextIfReady` also pins the order head when state ≠ IDLE and no PENDING row is pinned; it runs after every reserve, cancel, removeGuest, fail, drop, retry, replace and host reorder. Tests: first arrival during PLAYING gets pinned; cancelling the pinned row re-pins the new head.
+6. **Commands:** the stage acts only on state; `command_id` exists so the host sees an ack. Stage acks (`stage/ack {commandId}`, the only ack path) once its player matches the state; a command older than 10 s is reconciled but not acked. `paused`/`playing` reports without `commandId` are player-initiated (YouTube's own controls) and update state + position. `positionS` required on `paused` and `ended`.
+7. **Clock:** snapshot gets `serverNow`; client keeps `offset = serverNow − Date.now()` per fetch; "Stage not responding" when `commandId ≠ ackedCommandId` and `now + offset − commandAt ≥ 3000` (one `setTimeout`); the ack event clears it.
+8. **Phone card per state** (host buttons; guests see copy only, no notices — guests get "Stage reconnecting…" when disconnected):
+
+   | State | Card copy | Skip | Restart | Pause |
+   |---|---|---|---|---|
+   | CALLED | "Up next: Kovie — getting ready" | on | off | off |
+   | LOADING | "Loading…" | on | off | off |
+   | PLAYING | "Playing" + progress bar + `elapsed / duration` | on | on | Pause |
+   | PAUSED | "Paused" + bar | on | on | Resume |
+   | IDLE, stage connected | "Stage ready. Waiting for songs." | – | – | – |
+   | IDLE, no stage | "No stage connected" + [Connect a stage] (host) / "No one's singing yet" (guest) | – | – | – |
+   | BREAK | "On break" + [Resume] | – | – | – |
+
+   Bar hidden until `duration_s` is known. Host notices (needs tap, config problem, can't load YouTube, not responding, disconnected) are one line under the card. Guest "Your turn" overrides: CALLED → "You're up — get ready!", PLAYING → "You're singing now!". "No one's singing yet" kept for guest/no-stage so `e2e/party.spec.ts:8,74` hold.
+9. **Replace flow:** `getSnapshot` adds `altVersions` (other PUBLISHED versions of the same song) on NEEDS_REPLACEMENT rows, host + performer only. `VersionSheet` gains a `cta` prop ("Use this version") and "Paste a link instead". Replace: alternatives → VersionSheet (`/replace {versionId}`), else → `PasteLinkSheet replace`. Host Needs-attention Replace uses the same flow (new for host).
+10. **Re-entry:** master line 98 amended: replaced/retried rows re-enter by stored round (not force-placed after the pinned next). FU3 decrement applies.
+11. **Privacy:** `failure {code}` and `stage_state` go to the host only; the performer gets a plain `failureReason`; other guests get neither. Reasons: 100 "removed or private"; 101/150 "owner turned off embedding"; 2 "link isn't a valid video"; 5/timeout (2nd) "wouldn't load"; 153 host-only "Stage configuration problem".
+12. **Stage snapshot** (only): room name, code, status, connected count (excluding STAGE), `countdownS`, `serverNow`, playback row, current `{videoId, title, performerName}`, next `{performerName, title}`, queue count. Stage stream's presence events carry no participant ids.
+13. **Player init failure** (§7.5 "initialization failures", "unsupported devices"): `iframe_api` load failure or no `onReady` in 10 s → reservation untouched, `stage_state=player_error`, host "Stage can't load YouTube", stage "Reconnecting to YouTube…", retry at 5/10/30 s. Catalog: `failure_count` +1 once per distinct room.
+14. **Done when adds:** e2e asserts only `loadVideoById` is called (never `loadPlaylist`/list params, §21); queue empty → idle screen; host Pause/Resume/Restart; host context closed mid-song, stub ENDED still advances (DoD 17, ledger row 4).
+15. **Siblings:** `/stage-poc` removal (if chosen) also updates `e2e/party.spec.ts:89-94` and `docs/deploy.md:56`.
+16. **Master doc:** master Approach items 2–3, Schema and ledger rows 21/26 superseded by this slice (`run_no`, no `stages`/`stage_commands`, state-reconcile instead of command payloads); a pointer is added there.
+17. **Cut:** cursor hiding (no ask). `useStage` is a small separate hook; `use-room.ts` is not refactored.
+18. **Header at 320:** no new header button (header already holds logo, name, code, Live, presence, Invite, Menu). Host reaches pairing via the card's [Connect a stage] and a "Stage" item in the host menu (shows connect sheet or "Connected · Replace stage").
+19. **S1 input:** one 6-digit `inputmode=numeric` field, `autocomplete=one-time-code`.
+
+### Mockups (slice 3, additions after review)
+
+```
+Start gate (TV)                         Tap to start (TV)
+| [mark] Barkada Party              |   | NOW SINGING KOVIE   214 · Rivermaya |
+|     [  Start the stage  ]         |   |   [ ▶ Tap to start ]  (outside the  |
+| Keep this tab open and visible.   |   |     player, centred above it)       |
+
+Code entry errors: "That code didn't work — check the host's phone" · "That code expired — ask for a new one" · "Too many tries — wait a minute".
+Loading: player area dark + "Loading…" in the top bar. Reconnecting: ConnectionPill bottom-left, screen keeps last state.
+Room closed: "This party has ended. Salamat!" + [mark].
+Long name: 2 lines, fit-to-width down to 50% size, then ellipsis. Transition without next: bottom line omitted.
+
+Failed strip (S3-N, see decision)        Host card BREAK                 Guest card CALLED
+| ⚠ Your video couldn't play  Replace |  | ON BREAK         [ Resume ] |  | NOW SINGING       Up next    |
+|   (owner turned off embedding)      |  | 7 songs waiting             |  | Kovie — getting ready        |
+| ⚠ 2 songs need attention    View  ▸ |  | [ Take a break ] on PLAYING |  | 214 · Rivermaya              |
+                                          |  card when not on break     |
+```
+
+### Decisions (slice 3)
+
+**Answered 2026-12-13 by the owner:** S3-D1 **Now-singing card** (+ card CTA and host-menu "Stage" item) · S3-D2 **Build minimal break** · S3-D3 **Strip on every tab** · S3-D4 **Keep /stage-poc until HTTPS smoke** · Stage sketches **match** · Phone sketches **match**.
+
+S3-D2 detail: "Take a break" on the host card in CALLED/LOADING/PLAYING/PAUSED sets `break_pending`; the current song finishes normally, then state BREAK instead of calling next (an announced singer is never cancelled). In IDLE it goes to BREAK at once. BREAK card shows [Resume] → `callNextIfReady`. Stage shows 12.14. S3-D3 detail: the strip links to the Queue tab's Needs attention section (host) or opens the Replace flow (singer); the Queue section stays.
+
+
+- **S3-D1 Where host playback controls live until slice 4.** (a) On the Home "NOW SINGING" card (Skip · Restart · Pause/Resume) + [Connect a stage] on the card and a "Stage" item in the host menu (fix 18) (recommended: the card already exists at `home-tab.tsx:26-32`; slice 4's control center reuses the card); (b) build slice 4's control center (M3) now.
+- **S3-D2 Break / intermission (12.14).** The slice table lists intermission, but §20 and this plan's Not doing call it P1. (a) Build a minimal break now: host "Take a break" → current song finishes, then state BREAK, stage shows 12.14 (QR + songs in queue), reservations continue, "Resume" calls next (recommended: one state + one screen, and it is the only way for a host to hold the queue between songs); (b) defer to P1.
+- **S3-D3 Where the "video failed" notice shows** (§7.5 "Notify the host and affected singer"). (a) Strip under the header on every tab: singer "Your video couldn't play — Replace", host "N songs need attention — View" (recommended: `room-view.tsx` has 3 tabs; a Home-only banner or Queue-only section is missed on other tabs); (b) Home banner for the singer + Queue section for the host only.
+- **S3-D4 `/stage-poc`.** (a) Keep it until the owner's real HTTPS smoke passes, delete in slice 4 (recommended: real playback never verified; `docs/deploy.md:56` uses it; 153 only reproduces on the real origin); (b) delete now.
+- **Mockups:** do S1–S4 (stage) and H1–H2 + additions (phones) match what you meant?
+
+### Mockups (slice 3, text sketch)
+
+**S1 `/stage` pairing** (TV/laptop)
+```
++------------------------------------------------------------+
+| [mark] Birit                                                |
+|                                                            |
+|                 Connect this screen to a party             |
+|                 Enter the code from the host's phone       |
+|                                                            |
+|                   [ _ _ _ ] [ _ _ _ ]                       |
+|                   [      Connect      ]                     |
+|                                                            |
+|      Host: open the party → Stage → "Connect a stage"      |
++------------------------------------------------------------+
+```
+Then the start gate: room name + big "Start the stage" button + "Keep this tab open and visible."
+
+**S2 Idle** — 12.11 as drawn: [mark] + party name top; "WHO'S SINGING NEXT?"; QR (SVG, ~45vh); "Scan to reserve your song"; `birit.thekovie.com/i/KTV826` + ROOM CODE in `.led`; bottom-left "8 here".
+
+**S3 Transition + Playback**
+```
++------------------------------------------------------------+
+| [mark]                                           UP NEXT    |
+|                          KOVIE                              |   ← dominant, fit-to-width
+|                    214 · Rivermaya                          |
+|                            5                                |   ← .led countdown
+|                 Get your microphone ready!                  |
+| Next after Kovie: Rafa                                      |
++------------------------------------------------------------+
++------------------------------------------------------------+
+| NOW SINGING  KOVIE                     214 · Rivermaya  ⏸?  |  ← 48px@1080, clamp()
++------------------------------------------------------------+
+|                 [ YouTube player 16:9, max size ]           |
++------------------------------------------------------------+
+| UP NEXT  RAFA · Narda                  6 songs remaining    |  ← 56px@1080
++------------------------------------------------------------+
+```
+"⏸ Paused" appears in the top bar only while paused.
+
+**S4 Error / Break / Replaced**
+```
+| THIS VIDEO COULDN'T PLAY            |  | TAKING A SHORT BREAK          |  | This screen was replaced   |
+| Preparing the next song…            |  | Reserve your next song!       |  | Another screen took over.  |
+| Kovie has been notified.            |  | [QR]  7 songs in queue        |  | [ Connect again ]          |
+```
+
+**H1 Home NOW SINGING card (host)**
+```
++--------------------------------------+
+| NOW SINGING              ▶ Playing   |
+| [thumb] 214 · Rivermaya              |
+|         Kovie                  1:23  |
+| [ ⏭ Skip ] [ ↺ Restart ] [ ⏸ Pause ] |
+| Up next: Rafa                        |
++--------------------------------------+
+  no stage:  "No stage connected"  [ Connect a stage ]
+  notice:    ⚠ Stage not responding / disconnected / needs a tap
+```
+Guest sees the same card without the buttons. Header gets a "Stage" icon button (host only) next to Invite.
+
+**H2 Connect-a-stage sheet (12.10) + Queue tab additions**
+```
++--------------------------------------+    +--------------------------------------+
+| Connect a stage                  [x] |    | NEEDS ATTENTION (host)               |
+| Connect your TV, laptop, or          |    | [img] Halik · JD                     |
+| projector to this party.             |    | Video couldn't play (removed)        |
+| [ Open stage on this device ]        |    | [Try again] [Replace] [Drop]         |
+| OR visit birit.thekovie.com/stage    |    | NOW SINGING                          |
+| and enter:      826 419              |    | ▶ [img] 214 · Kovie                  |
+| Waiting for the stage…  (10 min)     |    | UP NEXT                              |
++--------------------------------------+    | 1 [img] Tadhana · Rafa   (announced) |
+                                            +--------------------------------------+
+```
+
+### Assumptions (slice 3)
+
+- Announced next is pinned at CALLED (12.12 shows "Next after X"), not at PLAYING as the master plan said.
+- Pause keeps the reservation PLAYING; `playback.state` PAUSED; a stage reload while paused loads paused at the last position.
+- Removing a guest whose song is CALLED/PLAYING lets it finish; their pending songs are cancelled as today.
+- No stage connected → reservations queue, nothing is CALLED. Stage lease lapses mid-song → state kept, song resumes on reconnect at position − 3 s.
+- A newer paired stage always takes over (no confirm).
+- Try again = NEEDS_REPLACEMENT → PENDING with its kept round (usually near the front); not force-pinned.
+- Countdown is local to the stage (server time only for command expiry); `countdownS=0` skips the countdown screen.
+- Room code rotation (D9) updates the stage QR on the next refetch (`room.invite_regenerated` already emits an event).
+- Stage copy in English with the light Filipino flavour already used ("Birit na!" allowed on transition).
+- Mobile scope: Mobile-first (D4) carried for phone screens; stage is a TV/laptop surface (clamp type, no scroll).
+- Commit attribution: owner rule (no AI attribution) wins over any session trailer.
+
+### Done when (slice 3)
+
+- `pnpm typecheck && pnpm lint && pnpm test`: coordinator tables (idle → called on reserve; no stage → stays idle; ended → next / idle; duplicate `ended` same runNo no-op; stale runNo no-op; double skip skips one; restart increments runNo; pause/resume; error codes 2/100/101/150 → NEEDS_REPLACEMENT; 5/timeout one retry then fail; catalog failure count + 2-room UNAVAILABLE; announced-next pin set at CALLED and kept when a new singer reserves; break if built), pairing (good/expired/used/rate-limited; new stage revokes old; stage cookie doesn't touch host cookie), permissions (guest/stage can't skip; host can't report as stage), sweeper emits `stage.disconnected` once, cancel round fix (FU3).
+- `pnpm e2e`: host pairs a stage (second context, stubbed `YT`) → guest reserves → stage shows transition → playing → stub ENDED → next singer; host Skip on phone moves the stage on; stub error 150 → host Needs attention + guest banner; axe on stage screens; no overflow on stage at 1280×720.
+- `pnpm build` green. Manual: shots of every stage State at 1280×720/1920×1080/3840×2160 and phone states vs `.shots/before/`.
+- Real embed smoke on the deployed HTTPS origin (You need to do).
+
+### Skills (slice 3)
+
+`database-migrations` + `ecc:postgres-patterns` (migration 0003), `frontend-design:frontend-design` + `impeccable` (TV screens in Videoke night, `DESIGN.md`), `mobile-native` (phone card + sheet), `accessibility`/`frontend-a11y` (stage live regions, controls), `e2e-testing` (YT stub, multi-context), `security-review` (pairing endpoint, stage cookie). Repo has no `.claude/skills/`. Read `node_modules/next/dist/docs/` guides on CSP, proxy, instrumentation, route handlers before coding (AGENTS.md).
+
+### Build notes (slice 3)
+
+Handoffs `docs/handoffs/slice-3-backend.md`, `docs/handoffs/slice-3-ui.md`. Owner kept (2026-12-13): "Cancel break" button on the host card. Implementation details accepted as built: unknown player error codes retry once like code 5; 153 performer copy "The video wouldn't load."; STAGE cookie on guest/host routes → 404; pairing not idempotent, code stored as SHA-256 (10-min life). Checks at build: typecheck, lint, 165 vitest, 7 e2e, build green.
+
+Verify 2026-12-13: reviewer SHIPPABLE after one blocker round (presence wipe on stage stream close; stage credential accepted under the phone cookie, both with regression tests), QA + UI critic SHIPPABLE after the blocker round and one polish round; contract `docs/contracts/slice-3-stage.md` 59/59 (`scripts/contract/stage.ts`), slice 2 contract 68/68 still green. Fix handoff `docs/handoffs/slice-3-fixes.md`. Follow-ups: `.shots/follow-ups.md` #4–8.
+
+### You need to do (slice 3)
+
+- [ ] After deploy: real-device smoke — open `/stage` on a laptop → TV over HTTPS, play 2 songs, lock the host phone mid-song, try a video with embedding disabled. Report error 153 if seen.

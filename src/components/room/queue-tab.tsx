@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { ReplaceFlow } from "@/components/room/replace-flow";
 import { ReservationRow, RowMenu } from "@/components/room/reservation-row";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -14,6 +16,9 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
   const isHost = me.role === "HOST";
   const mode = room.settings.queueMode;
   const pending = queue.filter((r) => r.status === "PENDING");
+  const current = queue.find((r) => r.status === "CALLED" || r.status === "PLAYING");
+  const failed = isHost ? queue.filter((r) => r.status === "NEEDS_REPLACEMENT") : [];
+  const [replacing, setReplacing] = useState<string | null>(null);
   const ranked = pending.some((r) => r.manualRank !== null);
 
   const act = (path: string, body?: unknown) => mutate(path, body).catch(toast.fail);
@@ -50,12 +55,38 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
         </div>
       ) : null}
 
+      {failed.length ? (
+        <section id="needs-attention" aria-labelledby="attention-title">
+          <h3 id="attention-title" className="text-sm tracking-wide text-warn">NEEDS ATTENTION</h3>
+          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+            {failed.map((r) => (
+              <ReservationRow key={r.id} r={r} number="!">
+                <div className="basis-full flex flex-wrap items-center gap-2">
+                  <span className="basis-full text-sm text-ink-soft">{r.failure?.reason ?? "This video couldn’t play"}</span>
+                  <Button variant="outline" onClick={() => void act(`/reservations/${r.id}/retry`)}>Try again</Button>
+                  <Button variant="outline" onClick={() => setReplacing(r.id)}>Replace</Button>
+                  <Button variant="ghost" onClick={() => void act(`/reservations/${r.id}/drop`)}>Drop</Button>
+                </div>
+              </ReservationRow>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {current ? (
+        <section aria-labelledby="sing-title">
+          <h3 id="sing-title" className="text-sm tracking-wide text-jeepney">NOW SINGING</h3>
+          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+            <ReservationRow r={current} number="♪" />
+          </ol>
+        </section>
+      ) : null}
+
       {pending.length ? (
         <section aria-labelledby="next-title">
           <h3 id="next-title" className="text-sm tracking-wide text-jeepney">UP NEXT</h3>
           <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
             {pending.map((r, i) => (
-              <ReservationRow key={r.id} r={r} number={String(i + 1)}>
+              <ReservationRow key={r.id} r={r} number={r.pinnedNext ? "Next" : String(i + 1)}>
                 {isHost || r.isMine ? (
                   <RowMenu r={r} roomId={room.id} hostActions={isHost} queueMode={mode} canUp={i > 0 && !pending[i - 1].pinnedNext && !r.pinnedNext} canDown={i < pending.length - 1 && !r.pinnedNext && !pending[i + 1].pinnedNext} me={me} people={participants} mutate={mutate} />
                 ) : null}
@@ -69,6 +100,8 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
           <p className="mt-1 text-sm text-ink-soft">When songs are reserved, they line up here.</p>
         </div>
       )}
+
+      <ReplaceFlow row={queue.find((r) => r.id === replacing) ?? null} roomId={room.id} me={me} people={participants} mutate={mutate} onClose={() => setReplacing(null)} />
     </div>
   );
 }

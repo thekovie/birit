@@ -60,6 +60,14 @@
   --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow), var(--font-hanken), ui-sans-serif, sans-serif;
   --font-led: var(--font-led), ui-monospace, monospace;
+  /* Stage (TV) type, sized by screen height so one layout reads from 720p to 4K. */
+  --text-stage-sm: clamp(1rem, 2.6vh, 3rem);
+  --text-stage-bar: clamp(1.25rem, 4.4vh, 5rem);
+  --text-stage-bar-lg: clamp(1.5rem, 5.2vh, 6rem);
+  --text-stage-title: clamp(1.5rem, 6vh, 7rem);
+  --text-stage-hero: clamp(2rem, 8vh, 9rem);
+  --text-stage-name: clamp(3rem, 17vh, 20rem);
+  --text-stage-count: clamp(2rem, 6vh, 7rem);
 }
 
 @layer base {
@@ -126,6 +134,18 @@
     letter-spacing: 0.04em;
   }
   /* The stage glow behind the one thing happening now. */
+  /* The stage's playing area: the largest 16:9 box that fits what is left between the bars. */
+  .stage-area {
+    container-type: size;
+  }
+  .player-box {
+    width: min(100cqw, calc(100cqh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+  .player-box iframe {
+    width: 100%;
+    height: 100%;
+  }
   .spot {
     background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--magenta) 38%, transparent), transparent 70%), var(--panel);
   }
