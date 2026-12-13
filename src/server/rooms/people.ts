@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Tx } from "@/server/db/client";
 import { credentials, participants, recoveryCodes, reservations } from "@/server/db/schema";
 import { AppError, forbidden } from "@/server/errors";
+import { settle } from "@/server/playback/coordinator";
 import type { Applied } from "@/server/mutations";
 import type { Actor } from "@/lib/permissions";
 
@@ -30,7 +31,7 @@ export async function removeGuest(tx: Tx, actor: Actor, participantId: string): 
     .update(reservations)
     .set({ status: "CANCELLED", pinnedNext: false, finishedAt: sql`now()` })
     .where(and(eq(reservations.performerId, participantId), inArray(reservations.status, ["PENDING", "NEEDS_REPLACEMENT"])));
-  return { result: { removed: true }, event: { type: "participant.removed", payload: { participantId } } };
+  return settle(tx, actor.roomId, { result: { removed: true as const }, event: { type: "participant.removed", payload: { participantId } } });
 }
 
 /** Host lets a waiting guest in (declining is a removal). Approving someone already approved changes nothing. */

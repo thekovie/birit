@@ -2,7 +2,7 @@
 
 import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
-import { PasteLinkSheet } from "@/components/room/paste-link-sheet";
+import { ReplaceFlow } from "@/components/room/replace-flow";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, SheetHeader } from "@/components/ui/drawer";
 import { useToast } from "@/components/ui/toast";
@@ -19,7 +19,7 @@ export const songTitle = (r: Pick<SnapshotReservation, "title">) => r.title ?? "
 /** A song: thumbnail, title (2 lines at most), who sings it (or the channel, in your own list). Mine says "You" in bold, not just a colour. */
 export function ReservationRow({ r, number, showChannel, children }: { r: SnapshotReservation; number: string; showChannel?: boolean; children?: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-3 rounded-lg bg-panel px-3 py-2">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg bg-panel px-3 py-2">
       <span className="led w-7 shrink-0 text-center text-jeepney">{number}</span>
       <Thumb src={r.thumbnailUrl} />
       <span className="min-w-0 flex-1">
@@ -144,7 +144,7 @@ export function RowMenu({ r, roomId, hostActions, queueMode, canUp, canDown, me,
           )}
         </DrawerContent>
       </Drawer>
-      <PasteLinkSheet open={replacing} onOpenChange={setReplacing} roomId={roomId} me={me} people={people} mutate={mutate} replace={{ id: r.id, title }} />
+      <ReplaceFlow row={replacing ? r : null} roomId={roomId} me={me} people={people} mutate={mutate} onClose={() => setReplacing(false)} />
     </>
   );
 }

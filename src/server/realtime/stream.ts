@@ -27,6 +27,7 @@ async function currentRevision(db: Db, roomId: string): Promise<number> {
 
 // Heartbeat every 20 s because proxies drop idle streams. Returns null when connection caps are reached.
 export async function openEventStream(db: Db, actor: Actor, address: string, cursor: number | null, signal: AbortSignal): Promise<ReadableStream<Uint8Array> | null> {
+  const isStage = actor.role === "STAGE";
   let last = cursor ?? (await currentRevision(db, actor.roomId));
   let flushing = false;
   let again = false;
@@ -49,7 +50,8 @@ export async function openEventStream(db: Db, actor: Actor, address: string, cur
           push(`id: ${last}\nevent: resync\ndata: {}\n\n`);
         } else {
           for (const event of replay.events) {
-            push(formatEvent(event));
+            // The stage only needs to know that something changed; it reads the stage snapshot, not payloads.
+            push(formatEvent(isStage ? { ...event, payload: {} } : event));
             last = event.id;
             // Removed: they get this last event, then the revoke notice, and nothing after.
             if (event.type === "participant.removed" && event.payload.participantId === actor.participantId) {
@@ -71,8 +73,9 @@ export async function openEventStream(db: Db, actor: Actor, address: string, cur
     onChange: (revision) => {
       if (!(revision <= last)) void flush();
     },
-    onPresence: (connected) => push(`event: presence\ndata: ${JSON.stringify({ connected })}\n\n`),
-  });
+    // The stage hears a head count only, never who is here.
+    onPresence: (connected) => push(`event: presence\ndata: ${JSON.stringify(isStage ? { count: connected.length } : { connected })}\n\n`),
+  }, isStage);
   if (!unsubscribe) return null;
 
   let heartbeat: ReturnType<typeof setInterval> | undefined;

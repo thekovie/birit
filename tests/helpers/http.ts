@@ -25,4 +25,8 @@ export class Browser {
   cookieFor(roomId: string): string | undefined {
     return this.jar.get(`birit_r_${roomId}`);
   }
+
+  stageCookieFor(roomId: string): string | undefined {
+    return this.jar.get(`birit_s_${roomId}`);
+  }
 }

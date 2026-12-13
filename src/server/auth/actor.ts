@@ -30,10 +30,13 @@ async function lookup(db: Db, roomId: string, token: string | undefined): Promis
   return row ?? null;
 }
 
-/** Who is asking, from their room cookie. A removed guest is nobody here (see `wasRemoved` to tell them why). */
-export async function resolveActor(db: Db, roomId: string, token: string | undefined): Promise<Actor | null> {
+/**
+ * Who is asking, from their room cookie. A removed guest is nobody here (see `wasRemoved` to tell them why).
+ * The phone cookie never resolves a stage credential and the stage cookie only does, so the two can't be swapped.
+ */
+export async function resolveActor(db: Db, roomId: string, token: string | undefined, cookie: "phone" | "stage" = "phone"): Promise<Actor | null> {
   const row = await lookup(db, roomId, token);
-  if (!row || row.removedAt) return null;
+  if (!row || row.removedAt || (row.role === "STAGE") !== (cookie === "stage")) return null;
   return { participantId: row.participantId, roomId: row.roomId, role: row.role, displayName: row.displayName };
 }
 

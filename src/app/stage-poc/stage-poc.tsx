@@ -18,19 +18,6 @@ const ERRORS: Record<number, string> = {
 };
 const ENDED = 0;
 
-interface YtPlayer {
-  loadVideoById: (id: string) => void;
-}
-interface YtApi {
-  Player: new (el: HTMLElement, options: Record<string, unknown>) => YtPlayer;
-}
-declare global {
-  interface Window {
-    YT?: YtApi;
-    onYouTubeIframeAPIReady?: () => void;
-  }
-}
-
 /**
  * Proof of concept for the stage (TV) page: does the YouTube embed play on this device? Start is a tap, so
  * autoplay and the wake lock are allowed. Every player state and error is logged on screen with a time.

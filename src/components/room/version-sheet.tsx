@@ -6,15 +6,15 @@ import { Drawer, DrawerContent, DrawerDescription, SheetHeader } from "@/compone
 import type { SongbookSong } from "@/server/reservations/songbook";
 
 /** Pick which karaoke video to sing. Only the default (if any) starts selected. */
-export function VersionSheet({ song, busy, onReserve, onClose }: { song: SongbookSong | null; busy: boolean; onReserve: (versionId: string) => void; onClose: () => void }) {
+export function VersionSheet({ song, busy, onReserve, onClose, cta, onPaste }: { song: SongbookSong | null; busy: boolean; onReserve: (versionId: string) => void; onClose: () => void; cta?: string; onPaste?: () => void }) {
   return (
     <Drawer open={song !== null} onOpenChange={(open) => !open && onClose()}>
-      <DrawerContent>{song ? <Versions key={song.id} song={song} busy={busy} onReserve={onReserve} /> : null}</DrawerContent>
+      <DrawerContent>{song ? <Versions key={song.id} song={song} busy={busy} onReserve={onReserve} cta={cta} onPaste={onPaste} /> : null}</DrawerContent>
     </Drawer>
   );
 }
 
-function Versions({ song, busy, onReserve }: { song: SongbookSong; busy: boolean; onReserve: (versionId: string) => void }) {
+function Versions({ song, busy, onReserve, cta = "Reserve song", onPaste }: { song: SongbookSong; busy: boolean; onReserve: (versionId: string) => void; cta?: string; onPaste?: () => void }) {
   const [picked, setPicked] = useState<string | null>(song.versions.find((v) => v.isDefault)?.id ?? null);
   return (
     <>
@@ -36,8 +36,13 @@ function Versions({ song, busy, onReserve }: { song: SongbookSong; busy: boolean
         ))}
       </fieldset>
       <Button size="lg" className="mt-4 w-full" disabled={busy || picked === null} onClick={() => picked && onReserve(picked)}>
-        {busy ? "Reserving…" : "Reserve song"}
+        {busy ? (onPaste ? "Working…" : "Reserving…") : cta}
       </Button>
+      {onPaste ? (
+        <Button variant="ghost" className="mt-1 w-full" onClick={onPaste}>
+          Paste a link instead
+        </Button>
+      ) : null}
     </>
   );
 }

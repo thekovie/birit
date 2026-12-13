@@ -2,6 +2,7 @@ import { getEnv } from "./env";
 import { log } from "./lib/logger";
 import { getDb, migrateDb } from "./server/db/client";
 import { CLEANUP_INTERVAL_MS, deleteExpiredRooms } from "./server/maintenance/cleanup";
+import { SWEEP_INTERVAL_MS, sweepSafely } from "./server/playback/sweeper";
 
 // Fail fast: a bad setting or an unreachable database stops the process with a clear message (exit 1, so the
 // container restarts and the log says why) instead of leaving a server that errors on every page.
@@ -25,3 +26,4 @@ async function cleanup(): Promise<void> {
 
 void cleanup();
 setInterval(() => void cleanup(), CLEANUP_INTERVAL_MS).unref();
+setInterval(() => void sweepSafely(getDb()), SWEEP_INTERVAL_MS).unref();

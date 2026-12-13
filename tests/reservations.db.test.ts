@@ -12,11 +12,10 @@ import { GET as songbookRoute } from "@/app/api/rooms/[id]/songbook/route";
 import { POST as videoCheckRoute } from "@/app/api/rooms/[id]/video-check/route";
 import { POST as approveRoute } from "@/app/api/rooms/[id]/participants/[pid]/approve/route";
 import { POST as removeGuest } from "@/app/api/rooms/[id]/participants/[pid]/remove/route";
-import { issueCredential } from "@/server/auth/issue";
 import { catalogContributions, karaokeVersions, participants, roomEvents, reservations, rooms, songAliases, songs, videoMetadataCache } from "@/server/db/schema";
 import { Browser } from "./helpers/http";
 import { resetDb, testDb } from "./helpers/db";
-import { guestJoins, newParty, snap } from "./helpers/party";
+import { guestJoins, newParty, pairStage, snap } from "./helpers/party";
 
 vi.mock("next/headers", () => import("./helpers/headers-mock"));
 
@@ -109,11 +108,10 @@ describe("reserving", () => {
     expect((await reserve(p.miguel, p.roomId, { videoId: vid(1), newPerformerName: "Lola" })).status).toBe(403);
     expect((await reserve(p.host, p.roomId, { videoId: vid(2), performerId: kovie.id })).status).toBe(201);
 
-    const [stage] = await db().insert(participants).values({ roomId: p.roomId, displayName: "Stage", role: "STAGE" }).returning({ id: participants.id });
-    const stageBrowser = new Browser();
-    stageBrowser.jar.set(`birit_r_${p.roomId}`, await db().transaction((tx) => issueCredential(tx, p.roomId, stage.id, "STAGE")));
-    expect((await reserve(stageBrowser, p.roomId, { videoId: vid(3) })).status).toBe(403);
-    expect((await stageBrowser.call(songbookRoute, { method: "GET", params: { id: p.roomId }, key: null })).status).toBe(403);
+    // The stage screen has its own cookie, which the guest routes never read.
+    const { stage: stageBrowser } = await pairStage(p.host, p.roomId);
+    expect((await reserve(stageBrowser, p.roomId, { videoId: vid(3) })).status).toBe(404);
+    expect((await stageBrowser.call(songbookRoute, { method: "GET", params: { id: p.roomId }, key: null })).status).toBe(404);
   });
 
   it("refuses when the room is closed or reservations are off (host exempt), but allows a locked room", async () => {

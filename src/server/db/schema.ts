@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { PLAYBACK_STATES, STAGE_STATES } from "../../lib/playback";
 import { DEFAULT_SETTINGS, type RoomSettings } from "../../lib/settings";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -245,4 +246,47 @@ export const catalogContributions = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("catalog_contributions_video_uq").on(t.videoId)],
+);
+
+/**
+ * The desired state of a room's player, one row per room (created on first use). The stage reconciles to it; every
+ * report carries `run_no`, which goes up whenever the player must start over, so late reports are recognised and ignored.
+ */
+export const playback = pgTable(
+  "playback",
+  {
+    roomId: uuid("room_id")
+      .primaryKey()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    state: text("state", { enum: PLAYBACK_STATES }).notNull().default("IDLE"),
+    reservationId: uuid("reservation_id").references(() => reservations.id, { onDelete: "set null" }),
+    runNo: integer("run_no").notNull().default(0),
+    commandId: uuid("command_id"),
+    commandKind: text("command_kind"),
+    commandAt: timestamp("command_at", { withTimezone: true }),
+    ackedCommandId: uuid("acked_command_id"),
+    positionS: real("position_s").notNull().default(0),
+    durationS: real("duration_s"),
+    positionAt: timestamp("position_at", { withTimezone: true }).notNull().defaultNow(),
+    retries: integer("retries").notNull().default(0),
+    stageParticipantId: uuid("stage_participant_id").references(() => participants.id, { onDelete: "set null" }),
+    /** Null once the sweeper has flagged the stage as gone (and before any stage has started). */
+    leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
+    stageState: text("stage_state", { enum: STAGE_STATES }),
+    breakPending: boolean("break_pending").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  () => [check("playback_state_ck", inList("state", PLAYBACK_STATES)), check("playback_stage_state_ck", sql`stage_state IS NULL OR ${inList("stage_state", STAGE_STATES)}`)],
+);
+
+/** A 6-digit stage pairing code, stored hashed. One row per room: a new code replaces the old. */
+export const stagePairings = pgTable(
+  "stage_pairings",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    roomId: roomRef(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("stage_pairings_room_uq").on(t.roomId)],
 );

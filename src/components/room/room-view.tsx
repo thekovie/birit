@@ -4,10 +4,13 @@ import { Home, ListMusic, Search } from "lucide-react";
 import { useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
 import { ConnectionPill } from "@/components/room/connection-pill";
+import { ConnectStageSheet } from "@/components/room/connect-stage-sheet";
+import { FailedStrip } from "@/components/room/failed-strip";
 import { InviteSheet } from "@/components/room/invite-sheet";
 import { MenuSheet } from "@/components/room/menu-sheet";
 import { HomeTab } from "@/components/room/home-tab";
 import { QueueTab } from "@/components/room/queue-tab";
+import { ReplaceFlow } from "@/components/room/replace-flow";
 import { SongbookTab } from "@/components/room/songbook-tab";
 import { ToastProvider } from "@/components/ui/toast";
 import { useOnline } from "@/hooks/use-online";
@@ -36,6 +39,8 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
   const { snapshot, stream, revoked, mutate } = useRoom(initial);
   const online = useOnline();
   const [tab, setTab] = useState<Tab>("home");
+  const [connecting, setConnecting] = useState(false);
+  const [replacingId, setReplacingId] = useState<string | null>(null);
   if (revoked) return <LeftRoom roomId={snapshot.room.id} />;
 
   const { room, me, presence } = snapshot;
@@ -59,24 +64,29 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
           </p>
         </div>
         {isHost ? <InviteSheet appUrl={appUrl} code={room.code} partyName={room.name} people={presence} onRegenerate={() => mutate("/invite/regenerate")} /> : null}
-        <MenuSheet roomId={room.id} name={me.name} role={me.role} />
+        <MenuSheet roomId={room.id} name={me.name} role={me.role} stage={snapshot.playback?.stage} onStage={() => setConnecting(true)} />
       </header>
 
       <div className="px-4">
         <ConnectionPill online={online} stream={stream} />
       </div>
 
+      {waiting ? null : <FailedStrip snapshot={snapshot} onReplace={setReplacingId} onView={() => setTab("queue")} />}
+
       <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {waiting ? (
           <Empty title="Waiting for the host" body="The host will let you in shortly. This page updates by itself." />
         ) : tab === "home" ? (
-          <HomeTab snapshot={snapshot} mutate={mutate} onReserve={() => setTab("songbook")} />
+          <HomeTab snapshot={snapshot} mutate={mutate} onReserve={() => setTab("songbook")} onConnect={() => setConnecting(true)} />
         ) : tab === "songbook" ? (
           <SongbookTab snapshot={snapshot} mutate={mutate} />
         ) : (
           <QueueTab snapshot={snapshot} mutate={mutate} />
         )}
       </main>
+
+      {isHost && snapshot.playback ? <ConnectStageSheet open={connecting} onOpenChange={setConnecting} host={new URL(appUrl).host} link={snapshot.playback.stage} mutate={mutate} /> : null}
+      <ReplaceFlow row={snapshot.queue.find((r) => r.id === replacingId) ?? null} roomId={room.id} me={me} people={snapshot.participants} mutate={mutate} onClose={() => setReplacingId(null)} />
 
       {waiting ? null : (
       <nav aria-label="Party" className="border-t border-rule bg-panel pb-[env(safe-area-inset-bottom)]">

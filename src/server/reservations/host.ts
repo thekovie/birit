@@ -5,8 +5,10 @@ import { requireHost } from "@/server/auth/actor";
 import type { Tx } from "@/server/db/client";
 import { participants, reservations, rooms } from "@/server/db/schema";
 import { AppError } from "@/server/errors";
+import { settle } from "@/server/playback/coordinator";
 import type { Applied, RoomRow } from "@/server/mutations";
-import { loadQueueRows } from "./reserve";
+import { loadQueueRows } from "./queue-rows";
+import { closeRoundGap } from "./reserve";
 
 async function pendingRow(tx: Tx, room: RoomRow, reservationId: string) {
   const rows = await loadQueueRows(tx, room.id);
@@ -33,7 +35,7 @@ export async function hostMove(tx: Tx, room: RoomRow, actor: Actor, reservationI
   for (const [i, r] of ordered.entries()) {
     if (r.manualRank !== ranks[i]) await tx.update(reservations).set({ manualRank: ranks[i] }).where(eq(reservations.id, r.id));
   }
-  return { result: { moved: true }, event: { type: "queue.moved", payload: { reservationId, direction } } };
+  return settle(tx, room.id, { result: { moved: true }, event: { type: "queue.moved", payload: { reservationId, direction } } });
 }
 
 /** At most one song is pinned per room: pinning one releases the other. */
@@ -43,7 +45,7 @@ export async function hostPlayNext(tx: Tx, room: RoomRow, actor: Actor, reservat
   if (row.pinnedNext) return { result: { pinned: true }, event: null };
   await tx.update(reservations).set({ pinnedNext: false }).where(and(eq(reservations.roomId, room.id), eq(reservations.pinnedNext, true)));
   await tx.update(reservations).set({ pinnedNext: true }).where(eq(reservations.id, reservationId));
-  return { result: { pinned: true }, event: { type: "queue.play_next", payload: { reservationId } } };
+  return settle(tx, room.id, { result: { pinned: true }, event: { type: "queue.play_next", payload: { reservationId } } });
 }
 
 /** Push all of a singer's waiting songs one round later. Only fair rotation has rounds. */
@@ -58,7 +60,7 @@ export async function hostDefer(tx: Tx, room: RoomRow, actor: Actor, performerId
     .where(and(eq(reservations.roomId, room.id), eq(reservations.performerId, performerId), eq(reservations.status, "PENDING")))
     .returning({ id: reservations.id });
   if (moved.length === 0) return { result: { deferred: 0 }, event: null };
-  return { result: { deferred: moved.length }, event: { type: "queue.deferred", payload: { performerId } } };
+  return settle(tx, room.id, { result: { deferred: moved.length }, event: { type: "queue.deferred", payload: { performerId } } });
 }
 
 const clearRanks = (tx: Tx, roomId: string) =>
@@ -67,7 +69,7 @@ const clearRanks = (tx: Tx, roomId: string) =>
 export async function hostResetRotation(tx: Tx, room: RoomRow, actor: Actor): Promise<Applied<{ reset: boolean }>> {
   requireHost(actor);
   const cleared = await clearRanks(tx, room.id);
-  return { result: { reset: cleared.length > 0 }, event: cleared.length ? { type: "queue.reset", payload: {} } : null };
+  return settle(tx, room.id, { result: { reset: cleared.length > 0 }, event: cleared.length ? { type: "queue.reset", payload: {} } : null });
 }
 
 /** Switching mode clears manual ranks; stored rounds stay, so switching back loses nothing. */
@@ -76,5 +78,29 @@ export async function setQueueMode(tx: Tx, room: RoomRow, actor: Actor, mode: Qu
   const cleared = await clearRanks(tx, room.id);
   if (mode === room.settings.queueMode && cleared.length === 0) return { result: { queueMode: mode }, event: null };
   await tx.update(rooms).set({ settings: { ...room.settings, queueMode: mode } }).where(eq(rooms.id, room.id));
-  return { result: { queueMode: mode }, event: { type: "queue.mode", payload: { queueMode: mode } } };
+  return settle(tx, room.id, { result: { queueMode: mode }, event: { type: "queue.mode", payload: { queueMode: mode } } });
+}
+
+/** The host's retry for a song that couldn't play: back in the queue at its kept round, not pinned. */
+export async function hostRetry(tx: Tx, room: RoomRow, actor: Actor, reservationId: string): Promise<Applied<{ id: string }>> {
+  requireHost(actor);
+  await needsAttention(tx, room, reservationId);
+  await tx.update(reservations).set({ status: "PENDING", failure: null }).where(eq(reservations.id, reservationId));
+  return settle(tx, room.id, { result: { id: reservationId }, event: { type: "reservation.retried", payload: { reservationId } } });
+}
+
+/** The host gives up on a song that couldn't play. Like a cancel, the performer's later songs close the gap. */
+export async function hostDrop(tx: Tx, room: RoomRow, actor: Actor, reservationId: string): Promise<Applied<{ id: string }>> {
+  requireHost(actor);
+  const row = await needsAttention(tx, room, reservationId);
+  await tx.update(reservations).set({ status: "FAILED", pinnedNext: false, finishedAt: sql`now()` }).where(eq(reservations.id, reservationId));
+  await closeRoundGap(tx, row);
+  return settle(tx, room.id, { result: { id: reservationId }, event: { type: "reservation.dropped", payload: { reservationId } } });
+}
+
+async function needsAttention(tx: Tx, room: RoomRow, reservationId: string) {
+  const [row] = await tx.select().from(reservations).where(and(eq(reservations.id, reservationId), eq(reservations.roomId, room.id)));
+  if (!row) throw new AppError(404, "RESERVATION_NOT_FOUND", "That song isn’t in the queue.");
+  if (row.status !== "NEEDS_REPLACEMENT") throw new AppError(409, "NOT_FAILED", "That song isn’t waiting for a new video.");
+  return row;
 }
