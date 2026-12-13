@@ -1,4 +1,4 @@
-# Local development and tests. Production runs on Coolify (docs/deploy.md); CI arrives in slice 4.
+# Local development and tests. Production runs on Coolify (docs/deploy.md).
 services:
   db:
     image: postgres:17-alpine
@@ -17,6 +17,21 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # The production image against the local database: `docker compose --profile app up --build` (also the CI smoke test).
+  app:
+    build: .
+    profiles: ["app"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://birit@db:5432/birit
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      NEXT_MANUAL_SIG_HANDLE: "1"
+    stop_grace_period: 10s
+    ports:
+      - "127.0.0.1:3000:3000"
 
 volumes:
   db-data:

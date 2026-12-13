@@ -12,8 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function RoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const snapshot = await loadRoomForPage(id);
-  // Not in this room (no cookie, removed, expired): the same answer for all of them, with recovery on offer.
-  if (!snapshot) return <LeftRoom roomId={id} />;
+  const { snapshot, left } = await loadRoomForPage(id);
+  if (!snapshot) return <LeftRoom roomId={id} reason={left ?? "removed"} />;
   return <RoomView initial={snapshot} appUrl={getEnv().APP_URL} />;
 }

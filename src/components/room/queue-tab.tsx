@@ -63,9 +63,9 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
               <ReservationRow key={r.id} r={r} number="!">
                 <div className="basis-full flex flex-wrap items-center gap-2">
                   <span className="basis-full text-sm text-ink-soft">{r.failure?.reason ?? "This video couldn’t play"}</span>
-                  <Button variant="outline" onClick={() => void act(`/reservations/${r.id}/retry`)}>Try again</Button>
-                  <Button variant="outline" onClick={() => setReplacing(r.id)}>Replace</Button>
-                  <Button variant="ghost" onClick={() => void act(`/reservations/${r.id}/drop`)}>Drop</Button>
+                  <Button variant="outline" className="max-[359px]:px-3" onClick={() => void act(`/reservations/${r.id}/retry`)}>Try again</Button>
+                  <Button variant="outline" className="max-[359px]:px-3" onClick={() => setReplacing(r.id)}>Replace</Button>
+                  <Button variant="ghost" className="max-[359px]:px-3" onClick={() => void act(`/reservations/${r.id}/drop`)}>Drop</Button>
                 </div>
               </ReservationRow>
             ))}

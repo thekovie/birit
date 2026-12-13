@@ -58,6 +58,9 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
   if (end === "replaced") {
     return <Shell><Notice title="This screen was replaced" body="Another screen took over." action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-stage-title")}>Connect again</Link>} /></Shell>;
   }
+  if (end === "disconnected") {
+    return <Shell><Notice title="Disconnected by the host" body="" action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-stage-title")}>Connect again</Link>} /></Shell>;
+  }
   if (end === "closed") return <Shell><Notice title="This party has ended. Salamat!" body="" /></Shell>;
   if (!snapshot) return <Shell><p role="status" className="grid size-full place-items-center text-stage-title text-ink-soft">Loading…</p></Shell>;
 

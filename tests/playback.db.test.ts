@@ -213,6 +213,31 @@ describe("host commands", () => {
     expect((await p.pb()).ackedCommandId).toBe(resumed.commandId);
   });
 
+  it("keeps a pause when a 'playing' report already in flight lands after it, until the stage acks the pause (#6)", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const { runNo } = await p.play();
+    await p.command(pauseRoute, a);
+    const paused = await p.pb();
+    expect((await p.report({ kind: "playing", runNo, positionS: 12 })).data.applied).toBe(false);
+    expect((await p.pb()).state).toBe("PAUSED");
+    await p.stage.call(ackRoute, { params: p.id, body: { commandId: paused.commandId } });
+    // Once the pause is carried out, a resume from the TV itself is the player's call again.
+    await p.report({ kind: "playing", runNo, positionS: 12 });
+    expect((await p.pb()).state).toBe("PLAYING");
+  });
+
+  it("accepts the stage's ack for a command however old, so the host's 'not responding' clears (#4)", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    await p.play();
+    await p.command(pauseRoute, a);
+    await db().update(playback).set({ commandAt: new Date(Date.now() - 60_000) }).where(eq(playback.roomId, p.roomId));
+    const { commandId } = await p.pb();
+    expect((await p.stage.call<{ acked: boolean }>(ackRoute, { params: p.id, body: { commandId } })).data.acked).toBe(true);
+    expect((await p.pb()).ackedCommandId).toBe(commandId);
+  });
+
   it("holds a break until the current song ends, then waits; resume calls the next song", async () => {
     const p = await party();
     await p.reserve(p.miguel, 1);

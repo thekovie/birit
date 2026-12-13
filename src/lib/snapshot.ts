@@ -11,6 +11,8 @@ export interface SnapshotPerson {
   connected: boolean;
   /** False for a singer the host added who has no phone: they are never "away". */
   hasPhone: boolean;
+  /** Host only: songs this person has waiting, being sung or needing a new video. */
+  activeSongs?: number;
 }
 
 /** A song in the queue. `position` counts waiting songs only (1 = next); null for the one being sung or needing a new video. */

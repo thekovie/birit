@@ -11,7 +11,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
-    // No service worker in this app.
+    // Blocked by default so caching never leaks between specs; e2e/pwa.spec.ts opts in.
     serviceWorkers: "block",
   },
   projects: [
@@ -30,6 +30,7 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     env: {
+      NEXT_MANUAL_SIG_HANDLE: "1",
       OEMBED_URL: `http://localhost:${OEMBED_PORT}/oembed`,
       APP_URL: `http://localhost:${PORT}`,
       NEW_ROOMS_PER_HOUR: "1000",

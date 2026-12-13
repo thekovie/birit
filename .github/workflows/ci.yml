@@ -1,0 +1,92 @@
+name: CI
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: birit
+          # Throwaway CI database: no password, reachable only from the runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: birit
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U birit -d birit" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://birit@localhost:5434/birit
+      # tests/global-setup.ts creates this database; a migration enables pg_trgm in it.
+      TEST_DATABASE_URL: postgres://birit@localhost:5434/birit_test
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The committed migrations must match src/server/db/schema.ts: regenerating must change nothing.
+      - run: pnpm db:generate
+      - run: git diff --exit-code drizzle
+      - run: pnpm audit --prod --audit-level high
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: birit
+          # Throwaway CI database: no password, reachable only from the runner.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: birit
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U birit -d birit" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://birit@localhost:5434/birit
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-traces
+          path: test-results
+          retention-days: 7
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and start app + Postgres, wait for the health check
+        run: |
+          docker compose --profile app up -d --build
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:3000/api/health; then
+              curl -sI http://localhost:3000/ | grep -i "content-security-policy:.*'nonce-"
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose --profile app logs app
+          exit 1
+      - if: failure()
+        run: docker compose --profile app logs

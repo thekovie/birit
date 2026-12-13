@@ -21,7 +21,7 @@ const WHY = {
 } as const;
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     await requireApproved(getDb(), actor);
     limitVideoCheck(actor);

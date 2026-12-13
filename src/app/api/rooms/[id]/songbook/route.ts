@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const query = z.object({ q: cleanText(100).default(""), category: cleanText(40).default("") });
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     await requireApproved(getDb(), actor);
     limitSearch(actor);

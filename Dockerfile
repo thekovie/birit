@@ -22,6 +22,7 @@ FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
+    NEXT_MANUAL_SIG_HANDLE=1 \
     HOSTNAME=0.0.0.0
 WORKDIR /app
 
@@ -37,5 +38,6 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# Next's standalone server drains in-flight requests on SIGTERM (graceful shutdown on redeploy).
+# NEXT_MANUAL_SIG_HANDLE=1: Next does not exit on SIGTERM itself; src/instrumentation-node.ts closes the live streams and
+# the database pool, then exits 0 (give the container a few seconds before SIGKILL).
 CMD ["node", "server.js"]

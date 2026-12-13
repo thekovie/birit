@@ -1,6 +1,6 @@
 import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
-import { credentials, participants, rooms } from "@/server/db/schema";
+import { credentials, participants, roomEvents, rooms } from "@/server/db/schema";
 import { forbidden } from "@/server/errors";
 import { canUseQueue, type Actor } from "@/lib/permissions";
 import { hashToken } from "./credentials";
@@ -31,7 +31,7 @@ async function lookup(db: Db, roomId: string, token: string | undefined): Promis
 }
 
 /**
- * Who is asking, from their room cookie. A removed guest is nobody here (see `wasRemoved` to tell them why).
+ * Who is asking, from their room cookie. A removed guest is nobody here (see `removalReason` to tell them why).
  * The phone cookie never resolves a stage credential and the stage cookie only does, so the two can't be swapped.
  */
 export async function resolveActor(db: Db, roomId: string, token: string | undefined, cookie: "phone" | "stage" = "phone"): Promise<Actor | null> {
@@ -40,15 +40,25 @@ export async function resolveActor(db: Db, roomId: string, token: string | undef
   return { participantId: row.participantId, roomId: row.roomId, role: row.role, displayName: row.displayName };
 }
 
-/** True for a guest the host removed. Their credential is revoked at removal, so this reads the participant row. */
-export async function wasRemoved(db: Db, roomId: string, token: string | undefined): Promise<boolean> {
-  if (!token || !isUuid(roomId) || token.length > 128) return false;
+/** Why a removed person is out: the host removed or rejected them, or (a stage) it was replaced or disconnected. */
+export type RemovalReason = "removed" | "rejected" | "replaced" | "disconnected";
+
+/**
+ * Null unless the host removed this person. Their credential is revoked at removal, so this reads the participant row,
+ * and the reason recorded on its removal event.
+ */
+export async function removalReason(db: Db, roomId: string, token: string | undefined): Promise<RemovalReason | null> {
+  if (!token || !isUuid(roomId) || token.length > 128) return null;
   const [row] = await db
-    .select({ removedAt: participants.removedAt })
+    .select({
+      removedAt: participants.removedAt,
+      reason: sql<string | null>`(SELECT ${roomEvents.payload}->>'reason' FROM ${roomEvents} WHERE ${roomEvents.roomId} = ${participants.roomId} AND ${roomEvents.eventType} = 'participant.removed' AND ${roomEvents.payload}->>'participantId' = ${participants.id}::text ORDER BY ${roomEvents.revision} DESC LIMIT 1)`,
+    })
     .from(credentials)
     .innerJoin(participants, eq(participants.id, credentials.participantId))
     .where(and(eq(credentials.hash, hashToken(token)), eq(credentials.roomId, roomId)));
-  return Boolean(row?.removedAt);
+  if (!row?.removedAt) return null;
+  return row.reason === "rejected" || row.reason === "replaced" || row.reason === "disconnected" ? row.reason : "removed";
 }
 
 export function requireHost(actor: Pick<Actor, "role">): void {

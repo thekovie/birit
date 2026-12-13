@@ -8,7 +8,7 @@ import { limitVideoCheck } from "@/server/limits";
 import { getVideoMeta } from "@/server/youtube/oembed";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     const body = await readJson(request, reserveSchema);
     await requireApproved(getDb(), actor);

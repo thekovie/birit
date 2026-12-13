@@ -8,7 +8,7 @@ export const SWEEP_INTERVAL_MS = 10_000;
 
 /**
  * Flags stages whose lease ran out: clears the lease (the stage id stays, so the host sees "disconnected" rather than
- * "none") and announces it once. Playback state is kept; the stage resumes the song when it comes back.
+ * "none") and announces it once (silently for a closed or expired room). Playback state is kept; the stage resumes the song when it comes back.
  */
 export async function sweepStageLeases(db: Db): Promise<number> {
   const lapsed = await db.select({ roomId: playback.roomId }).from(playback).where(and(isNotNull(playback.leaseExpiresAt), lt(playback.leaseExpiresAt, sql`now()`)));
@@ -24,6 +24,8 @@ export async function sweepStageLeases(db: Db): Promise<number> {
         .where(and(eq(playback.roomId, roomId), isNotNull(playback.leaseExpiresAt), lt(playback.leaseExpiresAt, sql`now()`)))
         .returning({ roomId: playback.roomId });
       if (cleared.length === 0) return;
+      // A closed or expired room is not revived: commitEvent would slide expiresAt another idle period.
+      if (room.status === "CLOSED" || room.expiresAt.getTime() <= Date.now()) return;
       await commitEvent(tx, room, { type: "stage.disconnected", payload: {} });
       flagged += 1;
     });

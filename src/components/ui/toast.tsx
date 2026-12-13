@@ -51,36 +51,39 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [id, held]);
 
+  const card = (item: ToastItem) => (
+    <div
+      key={item.id}
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+      className={cn("pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 shadow-card", item.error ? "border-bad bg-bad-wash text-ink" : "border-rule bg-raise text-ink")}
+    >
+      <p className="min-w-0 flex-1 break-words">{item.text}</p>
+      {item.undo ? (
+        <button
+          type="button"
+          className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-magenta-ink"
+          onClick={() => {
+            item.undo?.();
+            setToast(null);
+          }}
+        >
+          Undo
+        </button>
+      ) : null}
+    </div>
+  );
+
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {toast ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] z-60 mx-auto w-full max-w-lg px-4">
-          <div
-            key={toast.id}
-            role={toast.error ? "alert" : "status"}
-            onMouseEnter={() => setHeld(true)}
-            onMouseLeave={() => setHeld(false)}
-            onFocus={() => setHeld(true)}
-            onBlur={() => setHeld(false)}
-            className={cn("pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 shadow-card", toast.error ? "border-bad bg-bad-wash text-ink" : "border-rule bg-raise text-ink")}
-          >
-            <p className="min-w-0 flex-1 break-words">{toast.text}</p>
-            {toast.undo ? (
-              <button
-                type="button"
-                className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-magenta-ink"
-                onClick={() => {
-                  toast.undo?.();
-                  setToast(null);
-                }}
-              >
-                Undo
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      {/* Both live regions stay mounted and only their content changes, so screen readers announce every toast. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] z-60 mx-auto w-full max-w-lg px-4">
+        <div role="status">{toast && !toast.error ? card(toast) : null}</div>
+        <div role="alert">{toast?.error ? card(toast) : null}</div>
+      </div>
     </ToastContext.Provider>
   );
 }

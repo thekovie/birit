@@ -2,10 +2,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z, ZodError } from "zod";
 import { log } from "@/lib/logger";
-import { resolveActor, wasRemoved } from "@/server/auth/actor";
+import { removalReason, resolveActor, type RemovalReason } from "@/server/auth/actor";
 import { credentialCookieName, stageCookieName } from "@/server/auth/credentials";
 import { getDb } from "@/server/db/client";
 import { AppError, notFound } from "@/server/errors";
+import { isDraining } from "@/server/shutdown";
 import type { Actor } from "@/lib/permissions";
 
 /** Request bodies are tiny; anything bigger is refused before parsing. */
@@ -20,8 +21,24 @@ export function fail(status: number, code: string, message: string, details?: Re
   return NextResponse.json({ error: { code, message, ...(details ? { details } : {}) } }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** Consistent error envelope for every route: known errors say what happened; unknown ones are logged, never leaked. */
-export async function handle(run: () => Promise<Response>): Promise<Response> {
+const QUIET_PATHS = /\/stage\/(heartbeat|position|ack)$/;
+const ROOM_PATH = /^\/api\/rooms\/([^/]+)/;
+
+/** One line per mutation: method, path, status, duration, room. Never bodies, headers or cookies. */
+function logRequest(request: Request, status: number, started: number): void {
+  // Quiet under vitest (NODE_ENV=test), where the route handlers are called thousands of times.
+  if (request.method === "GET" || process.env.NODE_ENV === "test") return;
+  const path = new URL(request.url).pathname;
+  if (QUIET_PATHS.test(path)) return;
+  log.info("request", { method: request.method, path, status, ms: Math.round(performance.now() - started), roomId: ROOM_PATH.exec(path)?.[1] });
+}
+
+async function runGuarded(run: () => Promise<Response>): Promise<Response> {
+  if (isDraining()) {
+    const response = fail(503, "DRAINING", "The server is restarting. Try again in a moment.");
+    response.headers.set("Retry-After", "2");
+    return response;
+  }
   try {
     return await run();
   } catch (error) {
@@ -30,6 +47,14 @@ export async function handle(run: () => Promise<Response>): Promise<Response> {
     log.error("request failed", { error });
     return fail(500, "INTERNAL", "Something went wrong on our side. Try again in a moment.");
   }
+}
+
+/** Consistent error envelope for every route: known errors say what happened; unknown ones are logged, never leaked. Refuses with 503 while draining. */
+export async function handle(request: Request, run: () => Promise<Response>): Promise<Response> {
+  const started = performance.now();
+  const response = await runGuarded(run);
+  logRequest(request, response.status, started);
+  return response;
 }
 
 /**
@@ -74,17 +99,25 @@ export function idempotencyKey(request: Request): string {
   return key;
 }
 
+const REMOVED_MESSAGE: Record<RemovalReason, string> = {
+  removed: "The host removed you from this party.",
+  rejected: "The host didn’t let you in.",
+  replaced: "Another screen took over as the stage.",
+  disconnected: "The host disconnected this screen.",
+};
+
 async function actorFromCookie(roomId: string, cookieName: string, cookie: "phone" | "stage"): Promise<Actor> {
   const token = (await cookies()).get(cookieName)?.value;
   const actor = await resolveActor(getDb(), roomId, token, cookie);
   if (actor) return actor;
-  if (await wasRemoved(getDb(), roomId, token)) throw new AppError(403, "REMOVED", "The host removed you from this party.");
+  const reason = await removalReason(getDb(), roomId, token);
+  if (reason) throw new AppError(403, "REMOVED", REMOVED_MESSAGE[reason], { reason });
   throw notFound();
 }
 
 /**
  * The caller's identity in this room, from their cookie. Strangers get "not found", not a hint the room exists.
- * A removed guest gets 403 REMOVED so their open screen can say so.
+ * A removed guest gets 403 REMOVED with the reason, so their open screen can say why.
  */
 export const requireActor = (roomId: string): Promise<Actor> => actorFromCookie(roomId, credentialCookieName(roomId), "phone");
 

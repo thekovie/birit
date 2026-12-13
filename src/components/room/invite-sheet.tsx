@@ -9,7 +9,7 @@ import { BRAND_HEX } from "@/lib/brand";
 import { inviteUrl } from "@/lib/invite";
 
 /** Invite: a QR for the people in the room, a link for the group chat, a short code to read out. Host can rotate it. */
-export function InviteSheet({ appUrl, code, partyName, people, onRegenerate }: { appUrl: string; code: string; partyName: string; people: number; onRegenerate: () => Promise<void> }) {
+export function InviteSheet({ appUrl, code, partyName, people, onRegenerate, label }: { appUrl: string; code: string; partyName: string; people: number; onRegenerate: () => Promise<void>; label?: string }) {
   const [open, setOpen] = useState(false);
   const [qr, setQr] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("");
@@ -52,10 +52,17 @@ export function InviteSheet({ appUrl, code, partyName, people, onRegenerate }: {
 
   return (
     <>
-      <Button size="md" onClick={() => setOpen(true)} aria-label="Invite" className="max-[359px]:size-11 max-[359px]:px-0">
-        <UserPlus className="size-4" aria-hidden />
-        <span className="max-[359px]:sr-only">Invite</span>
-      </Button>
+      {label ? (
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          <UserPlus className="size-4" aria-hidden />
+          {label}
+        </Button>
+      ) : (
+        <Button variant="outline" size="md" onClick={() => setOpen(true)} aria-label="Invite" className="max-[359px]:size-11 max-[359px]:px-0">
+          <UserPlus className="size-4" aria-hidden />
+          <span className="max-[359px]:sr-only">Invite</span>
+        </Button>
+      )}
       <Drawer open={open} onOpenChange={setOpen}>
         <DrawerContent>
           <div className="flex items-start justify-between gap-3">

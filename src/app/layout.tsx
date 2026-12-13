@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { getEnv } from "@/env";
+import { SwRegister } from "@/components/sw-register";
 import { BRAND, BRAND_HEX } from "@/lib/brand";
 import "./globals.css";
 
@@ -48,7 +49,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${barlow.variable} ${hanken.variable} ${led.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        {children}
+        <SwRegister />
+      </body>
     </html>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, newKey } from "@/lib/api-client";
+import { api, ApiError, newKey } from "@/lib/api-client";
 import type { RoomSnapshot } from "@/lib/snapshot";
 
 const STREAM_RESTART_MS = 5000;
@@ -12,6 +12,17 @@ const POLL_WITHOUT_STREAM_MS = 10_000;
 
 export type Mutate = ReturnType<typeof useRoom>["mutate"];
 export type StreamState = "connecting" | "live" | "reconnecting";
+/** Why this phone is out of the room: the host removed or turned them away. */
+export type Revoked = "removed" | "rejected";
+
+/** The reason on a `session.revoked` stream event, if it carries one. */
+export function revokedReason(data: string): unknown {
+  try {
+    return (JSON.parse(data) as { reason?: unknown }).reason;
+  } catch {
+    return undefined;
+  }
+}
 
 // Events are doorbells; the snapshot is the truth, so a missed event costs latency, never data.
 // ponytail: refetches the whole snapshot per change; per-event patches if payloads grow.
@@ -21,7 +32,7 @@ export function useRoom(initial: RoomSnapshot) {
   const revision = useRef(initial.room.revision);
   const [stream, setStream] = useState<StreamState>("connecting");
   const [generation, setGeneration] = useState(0);
-  const [revoked, setRevoked] = useState(false);
+  const [revoked, setRevoked] = useState<Revoked | null>(null);
   const restarts = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -47,8 +58,8 @@ export function useRoom(initial: RoomSnapshot) {
         again.current = false;
         failed = await refresh().then(
           () => false,
-          (error: { status?: number }) => {
-            if (error.status === 403 || error.status === 404) setRevoked(true);
+          (error: unknown) => {
+            if (error instanceof ApiError && (error.status === 403 || error.status === 404)) setRevoked(error.details?.reason === "rejected" ? "rejected" : "removed");
             return true;
           },
         );
@@ -79,9 +90,9 @@ export function useRoom(initial: RoomSnapshot) {
         return { ...s, participants, presence: participants.filter((p) => p.approval === "APPROVED" && p.connected).length };
       });
     });
-    source.addEventListener("session.revoked", () => {
+    source.addEventListener("session.revoked", (event) => {
       source.close();
-      setRevoked(true);
+      setRevoked(revokedReason((event as MessageEvent).data) === "rejected" ? "rejected" : "removed");
     });
     source.onopen = () => {
       restarts.current = 0;

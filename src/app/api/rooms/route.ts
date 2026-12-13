@@ -28,7 +28,7 @@ function name(input: string, what: string): string {
 }
 
 export async function POST(request: Request) {
-  return handle(async () => {
+  return handle(request, async () => {
     const key = optionalIdempotencyKey(request);
     if (!key) throw new AppError(400, "IDEMPOTENCY_KEY", "Missing or invalid Idempotency-Key header.");
     const ip = clientIp(request.headers);

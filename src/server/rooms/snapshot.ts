@@ -90,10 +90,21 @@ export async function getSnapshot(db: Db, actor: Actor): Promise<RoomSnapshot> {
         .where(and(eq(participants.roomId, room.id), isNull(participants.removedAt), ne(participants.role, "STAGE")))
         .orderBy(asc(participants.joinedAt));
   const connected = new Set(hub().connectedIn(room.id));
+  const isHost = actor.role === "HOST";
+  const queue = waiting ? [] : await loadQueue(db, room.id, room.settings.queueMode, { id: actor.participantId, isHost });
+  // The queue holds exactly the active songs (waiting, called, playing, needing a new video), so it doubles as the count.
+  const activeSongs = (id: string) => queue.filter((r) => r.performerId === id).length;
   const people = rows
-    .filter((p) => actor.role === "HOST" || p.approval === "APPROVED")
-    .map((p) => ({ id: p.id, name: p.name, role: p.role, approval: p.approval === "PENDING" ? ("PENDING" as const) : ("APPROVED" as const), connected: connected.has(p.id), hasPhone: p.hasPhone }));
-  const queue = waiting ? [] : await loadQueue(db, room.id, room.settings.queueMode, { id: actor.participantId, isHost: actor.role === "HOST" });
+    .filter((p) => isHost || p.approval === "APPROVED")
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      approval: p.approval === "PENDING" ? ("PENDING" as const) : ("APPROVED" as const),
+      connected: connected.has(p.id),
+      hasPhone: p.hasPhone,
+      ...(isHost ? { activeSongs: activeSongs(p.id) } : {}),
+    }));
   const played = await readPlayback(db, room.id);
   return {
     room: { id: room.id, name: room.name, code: room.code, status: room.status, revision: room.revision, settings: room.settings },
@@ -104,7 +115,7 @@ export async function getSnapshot(db: Db, actor: Actor): Promise<RoomSnapshot> {
     mine: queue.filter((r) => r.isMine),
     serverNow: Date.now(),
     playback: waiting ? null : played.playback,
-    ...(actor.role === "HOST" ? { stageState: played.stageState } : {}),
+    ...(isHost ? { stageState: played.stageState } : {}),
   };
 }
 

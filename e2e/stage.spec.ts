@@ -1,40 +1,11 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { axeClean } from "./support/a11y";
-import { createParty, joinParty, newPhone } from "./support/helpers";
-import { stubYouTube, ytCalls, ytEnd, ytError, ytLoads } from "./support/yt-stub";
+import { connectStage, createParty, joinParty, newPhone, reserveSong as reserve } from "./support/helpers";
+import { ytCalls, ytEnd, ytError, ytLoads } from "./support/yt-stub";
 
 const WAIT = { timeout: 15_000 };
 const SONG_A = "aaaaaaaaaaa";
 const SONG_B = "bbbbbbbbbbb";
-const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Party" }).getByRole("button", { name, exact: true });
-
-async function reserve(page: Page, id: string) {
-  await tab(page, "Songbook").click();
-  await page.getByRole("button", { name: "Paste a YouTube link" }).click();
-  await page.getByLabel("YouTube video link").fill(`https://youtu.be/${id}`);
-  await expect(page.getByText(`Fixture Karaoke ${id}`)).toBeVisible(WAIT);
-  await page.getByRole("button", { name: "Reserve song" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "reserved" })).toBeVisible(WAIT);
-  await tab(page, "Home").click();
-}
-
-/** Host pairs a fresh 1280x720 stage and taps Start. */
-async function connectStage(host: Page, browser: Browser) {
-  await host.getByRole("button", { name: "Connect a stage" }).click();
-  const code = host.getByTestId("pairing-code").locator("[aria-hidden]");
-  await expect(code).toHaveText(/^\d{3} \d{3}$/, WAIT);
-  const digits = (await code.textContent())!.replace(" ", "");
-  const stage = await newPhone(browser, { viewport: { width: 1280, height: 720 } });
-  await stubYouTube(stage.context);
-  await stage.page.goto("/stage");
-  await stage.page.getByLabel(/code from the host/).fill(digits);
-  await stage.page.getByRole("button", { name: "Connect", exact: true }).click();
-  await expect(stage.page).toHaveURL(/\/stage\/[0-9a-f-]{36}$/, WAIT);
-  await expect(host.getByRole("button", { name: "Connect a stage" })).toHaveCount(0, WAIT);
-  await stage.page.getByRole("button", { name: "Start the stage" }).click();
-  await expect(stage.page.getByTestId("stage-qr")).toBeVisible(WAIT);
-  return stage;
-}
 
 test("pair, reserve, transition, play, ended, next; host controls; failure; stage layout", async ({ page: host, browser }) => {
   test.setTimeout(150_000);
