@@ -83,6 +83,8 @@ export async function applyReport(tx: Tx, actor: Actor, report: Report): Promise
       return done("playback.loading");
     }
     case "playing": {
+      // A "playing" sent before the stage saw the host's pause must not undo it; the stage acks the pause once it lands.
+      if (pb.state === "PAUSED" && pb.commandKind === "pause" && pb.commandId !== pb.ackedCommandId) return none;
       const patch: PlaybackPatch = { state: "PLAYING", stageState: "ok", positionAt: new Date() };
       if (report.positionS !== undefined) patch.positionS = report.positionS;
       if (report.durationS !== undefined) patch.durationS = report.durationS;

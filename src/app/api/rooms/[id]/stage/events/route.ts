@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Stage event stream (SSE): same stream as the phones get, without payloads or participant ids. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireStage((await params).id);
     const url = new URL(request.url);
     // EventSource sends Last-Event-ID on reconnect; the first connection passes the rendered revision as ?after=.

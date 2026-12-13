@@ -1,10 +1,45 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/brand/logo";
 import { RecoverForm } from "@/components/join/recover-form";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-/** Shown when the host removed this person, or their seat is gone. Recovery stays on offer; it fails plainly if they were removed. */
-export function LeftRoom({ roomId }: { roomId: string }) {
+export type LeftReason = "removed" | "rejected" | "closed";
+
+const COPY: Record<Exclude<LeftReason, "removed">, { title: string; body: string }> = {
+  rejected: { title: "The host didn’t let you in", body: "You can try again later." },
+  closed: { title: "This party has ended", body: "Salamat sa pagkanta!" },
+};
+
+/**
+ * Out of the room: turned away, the party ended, or removed (or the seat is gone). Only "removed" offers recovery;
+ * it fails plainly if the host really removed them.
+ */
+export function LeftRoom({ roomId, reason = "removed", isHost = false }: { roomId: string; reason?: LeftReason; isHost?: boolean }) {
+  if (reason !== "removed") {
+    const { title, body } = COPY[reason];
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-6 px-5 py-10" data-testid={`left-${reason}`}>
+        <LogoMark className="size-12" />
+        <div>
+          <h1 className="text-3xl">{title}</h1>
+          <p className="mt-2 text-ink-soft">{body}</p>
+        </div>
+        {reason === "closed" ? (
+          <Link href="/new" className={cn(buttonVariants({ size: "lg" }))}>
+            {isHost ? "Start a new party" : "Start your own party"}
+          </Link>
+        ) : (
+          <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+            Back to Birit
+          </Link>
+        )}
+      </main>
+    );
+  }
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-6 px-5 py-10">
+      <LogoMark className="size-12" />
       <div>
         <h1 className="text-3xl">You’re not in this party</h1>
         <p className="mt-2 text-ink-soft">The host may have removed you, or the party has ended. Have a recovery code? Enter it below.</p>

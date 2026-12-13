@@ -9,8 +9,8 @@ The MVP is five slices. Each slice is one session (`/workflow:kickoff slice N of
 |---|---|---|
 | 1 | Foundation: scaffold from salo's core, schema, rooms, sessions, realtime, YouTube URL normaliser, design tokens, brand, embed PoC | landed (PR #1) |
 | 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR #2) |
-| 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | landed (PR pending) |
-| 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | planned |
+| 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | landed (PR #3) |
+| 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | landed (PR pending) |
 | 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | planned (can run in parallel with 2–4) |
 
 Status: planned (all slices)
@@ -491,7 +491,7 @@ Preview appears inline after a valid paste (debounced check), no separate screen
 
 ## Slice 3: stage, playback, commands + acks, auto-progression, failures
 
-Status: landed (PR pending)
+Status: landed (PR #3)
 
 Trace: researcher brief 2026-12-13 (cited below). Baseline `.shots/before/` (guest-home empty/with-songs 390+320, host-home 390/1280, queue-tab guest/host 390, host row menu, queue host 1280, stage-poc 1280×720/1920×1080, `/stage` 404), each with geometry JSON. Slice 2 shots moved to `.shots-slice2-old/` (untracked).
 
@@ -769,3 +769,222 @@ Verify 2026-12-13: reviewer SHIPPABLE after one blocker round (presence wipe on 
 ### You need to do (slice 3)
 
 - [ ] After deploy: real-device smoke — open `/stage` on a laptop → TV over HTTPS, play 2 songs, lock the host phone mid-song, try a video with embedding disabled. Report error 153 if seen.
+
+## Slice 4: host control center, guest management, PWA, ops, journey e2e, docs
+
+Status: landed (PR pending)
+
+Trace: researcher brief 2026-12-13 (cited below). plan-critic 2026-12-13 (sonnet, 1 pass): NEEDS WORK → Review fixes R1–R11 applied, countdown selector cut (P1), safe-area padding moved to verify-only, 12.9 copy restored, S4-D1 deviations listed, S4-D2 option added. Baseline `.shots/before/` (host-home 320/390/768/1280 with a pending guest, guest-pending, host/guest menu, invite sheet, remove confirm, removed guest, queue host, join default/locked/closed, /new advanced) with geometry JSON. Slice 3 shots + `follow-ups.md` moved to `.shots-slice3-old/` (untracked).
+
+### Ask ledger (slice 4)
+
+Brief words quoted; § = `docs/brief.md`. Master ledger rows in brackets.
+
+| # | User's words (quoted) | Planned change | Status |
+|---|---|---|---|
+| 4.1 | "Configure room settings." (§5.1) [6] | `POST /api/rooms/[id]/settings` (partial, zod) + Settings sheet from Menu | done |
+| 4.2 | "Approve or reject guests." (§5.1); "notify the guest when approved or rejected" (§6) [6] | `POST participants/[pid]/reject` → REJECTED + credential revoked; rejected guest sees a "didn't let you in" screen (S4-D2) | done |
+| 4.3 | "Remove guests." (§5.1) | Already built (`people.ts:21`); moves to Guests tab | done |
+| 4.4 | "Lock or unlock the room." (§5.1) [6] | `POST /lock`, `/unlock`; button on Guests tab + Settings | done |
+| 4.5 | "Enable or disable new reservations." (§5.1) [6] | `reservationsOpen` via settings route; toggle in Settings | done |
+| 4.6 | "Pair or disconnect a stage device." (§5.1) [6] | `POST /stage/disconnect` revokes stage credential + lease; Menu "Disconnect stage" with confirm; stage shows "This screen was disconnected" | done |
+| 4.7 | "Close the karaoke session." (§5.1); "Destructive actions such as closing the room or clearing the entire queue require confirmation." (§12.8) [6] | `POST /close` (confirm) → CLOSED, playback stopped, stage lease cleared; phones show "This party has ended" (S4-D3); `POST /queue/clear` (confirm) cancels all PENDING | done |
+| 4.8 | 12.8 Host control center wireframe; "Common actions should require minimal taps." [23] | Host layout per S4-D1, sketch H4-1 | done |
+| 4.9 | 12.9 Guest management wireframe: search, "Pending approval (2)", Approve/Reject, "Connected participants (8)", reservation counts, [Lock room] [Invite guests] | Guests tab (host only), sketch H4-2; snapshot gains per-person active song count | done |
+| 4.10 | "Support disconnected participants without unnecessarily removing their reservations." (§12.9) | Kept (Away label already built) | done |
+| 4.11 | "The host must also be able to recover their room session without exposing administrative credentials to guests." (§14) [25] | Already works (`rooms.db.test.ts:227`); Menu labels the host's code "Host recovery code — keep it private"; e2e covers host recovery | done |
+| 4.12 | "Implement PWA support if it does not compromise the deadline… Cached application shell… Reliable update behavior. Do not cache or download YouTube media." (§19) [30] | Port salo SW (S4-D4) | done |
+| 4.13 | §23 list: "Docker Compose configuration if appropriate… Structured application logs. Graceful shutdown behavior. GitHub Actions workflow if appropriate." [9c, 35] | compose `app` profile, `.github/workflows/ci.yml`, SIGTERM drain, request log line | done |
+| 4.14 | §21 tests + §25 Definition of done 1–20 [33, 36] | One Playwright journey spec walking DoD 1–20 (mocked YT) + missing §21 rows | done |
+| 4.15 | "Measure performance where practical. Do not claim targets are achieved without testing." (§22) [34] | e2e measures host-action → guest-render latency (median/p95 of 10) and writes the numbers into `docs/report.md` | done |
+| 4.16 | §13 responsive + a11y, "320px", "4K televisions" [24] | axe + no-overflow on every new screen/sheet at 320; viewport sweep 320/390/768/1280 + stage 720p/1080p/4K in verify | done |
+| 4.17 | §18 security list [12, 29] | security-review pass on new routes + vitest for `isSameOrigin`; e2e asserts `/p/[id]` sends `no-store` (Next already does for dynamic pages; change only if prod lacks it) | done |
+| 4.18 | §26 deliverables 2, 3, 5, 6, 9, 11, 12, 13 + implementation report [37] | `docs/design.md` (naming + brand rationale; links DESIGN.md = design system, `drizzle/` = schema + migrations), `docs/api.md`, `docs/realtime.md`, `docs/qa-checklist.md`, `docs/report.md` (limitations, post-MVP, every §22 row marked measured / not measured, test counts); env docs = `docs/deploy.md` table (keeps its name) | done |
+| 4.19 | Open follow-ups `.shots-slice3-old/follow-ups.md` | Fold in #1, #4, #5, #6, #7, #8; skip #2 (S4-D5) | done |
+
+### Today
+
+- One `RoomView` for host and guest, branch on `me.role` (`src/components/room/room-view.tsx:47`); tabs Home/Songbook/Queue (`:22-26`); header logo, name, code, Live, presence, host Invite, Menu (`:52-69`) — full at 320 (slice-3 fix 18).
+- Approve/Remove live in `PeopleList` at the bottom of Home (`people-list.tsx`, `home-tab.tsx:85`); remove confirm has "Also make a new invite code" (`people-list.tsx:62-79`). No Reject: `approveGuest` doc says "declining is a removal" (`src/server/rooms/people.ts:40`); `REJECTED` enum exists, unused.
+- Settings: 7 stored (`src/lib/settings.ts:4-12`), editable after create only `queueMode` (`reservations/host.ts:80`, the pattern to copy). `reservationsOpen` enforced (`reserve.ts:58`), no toggle. `autoAdvance` read by nothing.
+- Lock: join refuses LOCKED (`join.ts:56`), join page shows it (`app/i/[code]/page.tsx:51-55`); nothing sets it. Close: CLOSED handled on read (`mutations.ts:78`, `use-stage.ts:35`, `i/[code]/page.tsx:40`); nothing sets it; phone has no closed UI.
+- Menu (`menu-sheet.tsx`): stage row + recovery code only. Stage: no disconnect route.
+- Pending guest: snapshot empty, "Waiting for the host" (`room-view.tsx:78`); host has no badge.
+- PWA: manifest + icons + theme-color built (`app/manifest.ts`, `layout.tsx:35-46`); no SW (`playwright.config.ts:14-15` blocks workers). Salo files to port: `src/app/sw.js/route.ts`, `src/server/service-worker.ts`, `src/lib/sw-route.ts`, `src/components/sw-register.tsx`, `tests/service-worker.test.ts`.
+- Ops: Dockerfile + migrate-on-boot + health built; compose has only `db` (`compose.yaml`); no `.github/`; logger `lib/logger.ts:25-32` (no request lines); SIGTERM only Next's `process.exit(143)` — SSE streams and pool not drained.
+- Tests: 167 vitest, 7 e2e (Pixel 7 only). No journey spec; no latency measurement.
+- Mobile baseline audit: viewport, theme-color, tap highlight, `hover:` gating, 16px inputs, `dvh`, top/bottom safe areas, overscroll, touch-action, reduced motion all present. Gap: no left/right safe-area padding in landscape.
+
+### Approach
+
+Three implementers:
+- **A — host product (opus: new routes + state):** backend routes (settings, lock/unlock, close, reject, stage disconnect, queue clear) through `runMutation` with events + vitest permission/behaviour tables; snapshot adds `approval: REJECTED` handling, per-person `activeSongs`; Guests tab, Settings sheet, Menu changes, rejected + closed screens, stage "disconnected" screen; in-scope follow-ups (S4-D5); update `party.spec.ts` selectors.
+- **B — ops (sonnet, in parallel with A, disjoint files):** SW port; compose `app` profile; `ci.yml` (salo's verify + e2e + docker jobs, SHA-pinned, DB on 5434); SIGTERM handler in `instrumentation-node.ts` (stop sweeper/cleanup intervals, close hub streams, `end()` the pool, then exit); one JSON request line per API mutation (method, path, status, ms, roomId — no tokens); `Cache-Control: no-store` on `/p/[id]`; vitest for `isSameOrigin`; sweeper follow-up #5.
+- **C — journey + docs (sonnet, after A):** `e2e/journey.spec.ts` (DoD 1–20, host + 3 guests + stage contexts, YT stub, approval/reject/lock/close included), latency measure, axe + 320 overflow on every new screen; `writer` drafts the §26 docs from a fact brief.
+
+Rejected: Guests as a sheet off the header (header full at 320; 12.8 shows Guests in the bottom nav). Rejected: UI-only slice (lock/close/reject/settings have no endpoint).
+
+### Reuse
+
+`runMutation` + `requireHost` + `settle` (`reservations/host.ts`); `setQueueMode` for the settings write; remove path (`people.ts:21`) for reject's credential revoke; `Drawer`/`SheetHeader` (`ui/drawer.tsx:17`) for Settings and confirms; `LeftRoom` for rejected/closed variants (one component, `reason` prop); stage's existing closed/replaced screens for "disconnected"; salo SW + CI files ported, not rewritten; e2e helpers `createParty`/`joinParty`/`connectStage`/`stubYouTube`.
+
+### Not doing (slice 4)
+
+Quick-action row from M3 (S4-D1); rename participant; `autoAdvance` and `guestPlayback` toggles (stored defaults kept, no UI); GHCR publishing (Coolify builds from GitHub); Traefik `proxy` compose profile and SSE-through-proxy CI job; backup drill; share target; co-host; admin page (slice 5); deleting `/stage-poc` (waits for owner smoke, S3-D4).
+
+### States
+
+Phone 320/390/768/1280:
+- Host Home: no stage / stage connected / playing; pending-guest badge on Guests tab.
+- Guests tab: empty (just host), pending N + connected N, search no match, long names, 50 people; Remove confirm; Reject in flight.
+- Settings sheet: default; reservations closed; locked; Clear-queue confirm; save error. End-party confirm lives in Menu.
+- Menu: host (stage connected → Disconnect confirm; not connected), guest.
+- Guest: pending → approved (enters room) / rejected screen; removed; party ended screen; reservations closed (existing reason copy); join page locked/closed.
+- Stage 1280×720/1920×1080/3840×2160: disconnected by host; room closed.
+- SW offline page (shot); update after deploy (new cache per BUILD_ID).
+
+### Review fixes (plan-critic 2026-12-13, binding; override Approach/Assumptions where they differ)
+
+- **R1 Reject mechanism.** Reject = `approval=REJECTED` + `removedAt` + revoke credentials, same path as `removeGuest` (`people.ts:25-35`), so host lists drop the row. `participant.removed` payload carries `reason: "rejected"`; `wasRemoved` (`actor.ts`) becomes `removalReason` → `removed | rejected`; the 403 REMOVED envelope carries the reason; `LeftRoom` takes it from the envelope (`use-room.ts:51,82`) and from `/p/[id]` (`page-data.ts:10-12`) so the rejected screen survives reload. Vitest asserts 403 REMOVED with reason `rejected`.
+- **R2 Host Home.** Keeps YOUR TURN card with its Reserve button (outline, #7), then UP NEXT (H4-1), My songs, RecoveryCard. PeopleList leaves host Home only; guests keep the read-only PeopleList.
+- **R3 Guests tab counts.** "Connected participants (n)" = approved, not removed, Away included (header "n here" stays connected-only). `activeSongs` = PENDING + CALLED + PLAYING + NEEDS_REPLACEMENT, sent in the host snapshot only.
+- **R4 Stage disconnect.** Reuses the revoke path in `claimPairingCode` (`stage/pairing.ts:64-77`) with `reason: "disconnected"`; `StageEnd` gains `disconnected` (`use-stage.ts:51` maps by reason); copy "Disconnected by the host", button "Connect again" → `/stage`. Confirm says "The TV stops playing."
+- **R5 Close.** End party lives in Menu. Phone checks `snapshot.room.status === "CLOSED"` before the `waiting` branch (pending guests also see ended). Room stays readable until expiry (24 h sliding), then LeftRoom.
+- **R6 Settings sheet.** Toggles = `<button role="switch" aria-checked>` rows, 44px targets; Songs per person = native `<select>` 16px; Turn order = radio group calling existing `POST /queue/mode`; `/settings` accepts `reservationsOpen`, `guestApproval`, `maxPending` only (lock has its own routes). Approval off leaves existing PENDING guests pending. Lowering songs per person never cancels songs. Clear queue confirm states the count ("Cancel 6 songs?").
+- **R7 SW (rebrand, not a straight port).** Shell = `/new` only + offline page; network-first navigations with salo's 3 s race, offline page on failure for any navigation; never cache `/api/*` or YouTube; static `/_next/static` cache-first. New cache name per BUILD_ID; install `skipWaiting`, activate deletes old caches + `clients.claim()`. `/sw.js` 404 outside production; proxy matcher/CSP handled. Offline page in Videoke night tokens (`BRAND_HEX.night`), copy "You're offline" / "Birit needs a connection to open this page", [Try again], link "Start a party on this phone" → `/new`. SW test uses `test.use({ serviceWorkers: "allow" })`.
+- **R8 Request log.** Change `handle(run)` (`http.ts:19`) to `handle(request, run)` at all ~35 call sites; log `{method, path, status, ms, roomId}`; skip `stage/heartbeat`, `stage/position`, `stage/ack`; never bodies, cookies, codes.
+- **R9 Graceful shutdown.** Set `NEXT_MANUAL_SIG_HANDLE=1` (Dockerfile, compose, e2e start) so our SIGTERM handler in `instrumentation-node.ts` owns exit: stop intervals, close hub streams (clients reconnect), refuse new work (503 from `handle` once draining), wait ≤5 s, `end()` pool, exit 0. Fix the Dockerfile comment that claims Next drains. Script sends SIGTERM with a stream open; must exit 0 within 6 s.
+- **R10 §21 rows in the journey.** e2e: guest refresh keeps identity; leave to YouTube (navigate away + back) keeps state; duplicate display names stay separate; host refresh keeps permissions; host context closed mid-song → playback continues; stage reload restores current reservation; guest cannot approve/remove/settings/close/lock/reject/disconnect/clear (403); stage credential and invite code cannot reach those routes. Vitest: backend restart = state is all in Postgres (snapshot after new pool). Manual checklist: temporary network failure (airplane mode), Messenger in-app browser.
+- **Build split (2026-12-13):** R8 request log + `handle()` 503-while-draining moved from B to C (both touch `http.ts` call sites A adds); B owns SW, compose, CI, SIGTERM handler + `isDraining()`, sweeper #5, `isSameOrigin` test; A owns #1, #4, #6, #7, #8.
+- **R11 Viewports in e2e.** Pixel 7 project stays; 320 checks use `setViewportSize`; stage context uses a 1280×720 desktop viewport.
+
+### Decisions (slice 4)
+
+**Answered 2026-12-13 by the owner:** S4-D1 **Guests tab, Settings in Menu, no quick row** · S4-D2 **Rejected screen + "Also make a new invite code"** · S4-D3 **Close, keep data 7 days** · S4-D4 **Build SW, cut first if behind** · S4-D5 **Fold in #1, #4, #5, #6, #7, #8; skip #2** · S4-D6 **One slice, one PR** · Sketches H4-1–H4-5 **match**.
+
+**Build-time answers 2026-12-13:** Reject opens a confirm ("Turn X away?") with "Also make a new invite code" ticked, shared with Remove (owner chose this over the builder's after-the-fact card). Builder's other open calls kept: [⋯] opens Remove confirm directly; Approve outline / Reject ghost; count is total while search filters; Clear queue disabled when empty; settings disable while saving; End party / Disconnect confirm copy; rejected screen has "Back to Birit"; UP NEXT hidden when empty; magenta Guests badge; Settings turn-order label "In order" to match the Queue tab.
+
+- **S4-D1 Host layout.** (a) Host-only 4th bottom tab "Guests" with a pending-count badge; Settings sheet opened from the Menu; no quick-action row (header already has Invite, Home card has Stage, Songbook tab is Reserve) (recommended: header full at 320, slice-3 fix 18; follow-up #7 already flags too many primary buttons on host Home). Deviations from brief 12.8 in (a): [Settings] moves from header to Menu › Party settings (+1 tap); no "Stage connected · 8 guests" subline (presence + card show it); no quick-action row; "Manage all reservations" → "See full queue"; nav Home/Songbook/Queue/Guests (Songbook added in slice 2). (b) follow 12.8/M3 literally: Host/Songbook/Queue/Guests nav + 4-button quick row [Invite][Guests][Stage][Reserve] on Home.
+- **S4-D2 Reject.** (a) Real rejected state (R1) + Reject offers "Also make a new invite code" like Remove (recommended: §6 "notify the guest when approved or rejected"; same pattern as D9); (b) real rejected state, no regenerate (rejoin loop only stoppable by Lock); (c) reject = remove (`people.ts:40`).
+- **S4-D3 Close party.** (a) Close sets CLOSED, stops playback, clears stage lease; every phone shows "This party has ended" + "Start your own party" link; stage shows its closed screen; data deleted by the existing 7-day cleanup (recommended: read paths already handle CLOSED, `use-stage.ts:35`); (b) close also deletes the room immediately.
+- **S4-D4 Service worker.** (a) Port salo's SW now (static assets + offline page only, never HTML/API/media), first to cut if behind (recommended: mechanical port with salo's test; §19 asks for cached shell + reliable updates); (b) skip, keep manifest + icons + offline pill.
+- **S4-D5 Open follow-ups to fold in.** Recommended in: #1 toast live region, #4 stuck "Stage not responding", #5 sweeper revives expired room, #6 pause race, #7 one magenta primary on host Home (Connect/Resume stays primary, Invite + Reserve outline), #8 Drop wrap at 320. #2 ("Reserved tonight" 3 rows + Show all): recommended skip (slice 2 Songbook, no brief ask).
+- **S4-D6 Session shape.** (a) One slice, one PR: A + B in parallel, C after A (recommended: deadline Tue 2026-12-15, slice 5 still open); (b) split into 4a product / 4b ops+docs, two sessions and PRs.
+
+### Mockups (slice 4, text sketch)
+
+**H4-1 Host Home (S4-D1a)** — unchanged header and Now-singing card; People list moves out.
+```
++--------------------------------------+
+| [mark] Barkada Party  KTV826 [Inv][≡]|
+| ● Live · 8 here                       |
++--------------------------------------+
+| NOW SINGING           ▶ Playing      |
+| [thumb] 214 · Kovie                  |
+| ====------  01:42 / 04:12            |
+| [Restart] [Pause] [Skip] [Break]     |
++--------------------------------------+
+| UP NEXT                              |
+| 1 Narda · Rafa                 [⋯]   |
+| 2 Beer · Miguel                [⋯]   |
+| [ See full queue ]                   |
++--------------------------------------+
+| Home  Songbook  Queue  Guests(2)     |
++--------------------------------------+
+```
+
+**H4-2 Guests tab (host only, 12.9)**
+```
++--------------------------------------+
+| Guests                               |
+| [ 🔍 Search participants           ] |
+| Pending approval (2)                 |
+| Ana                [Approve][Reject] |
+| Luis               [Approve][Reject] |
+| Connected participants (8)           |
+| ● Kovie   Host · 1 reservation       |
+| ● Miguel  3 reservations        [⋯]  |
+| ○ Rafa    Away · 1 reservation  [⋯]  |
+| ● JD      No reservations       [⋯]  |
+| [ 🔒 Lock room ]  [ Invite guests ]  |
++--------------------------------------+
+```
+[⋯] → Remove (existing confirm with "Also make a new invite code"). Copy and order follow brief 12.9. Locked: button reads "Unlock room" and a line "Locked — new guests can't join". Pending section hidden when empty. Approve/Reject `min-h-11`, 8px apart (Reject has no confirm). Host row has no [⋯].
+
+**H4-3 Menu (host)**
+```
+| Menu                        [x] |
+| You are Kovie (host).           |
+| Stage: Connected  [Replace] [Disconnect] |
+| [ Party settings            › ] |
+| Host recovery code — keep it private |
+| [ AB12-CD34 ] [Copy]            |
+| [ End party ]  (danger, confirm)|
+```
+
+**H4-4 Party settings sheet**
+```
+| Party settings              [x] |
+| Taking song requests     [on ]  |
+| Lock room (no new guests) [off] |
+| Ask me before guests join [off] |
+| Songs per person      [ 3 ▾ ]   |
+| Turn order  (•) Fair ( ) First come |
+| [ Clear the queue ] (confirm)   |
+```
+Each toggle saves on change (one mutation, optimistic off, error toast).
+
+**H4-5 Guest end screens (one `LeftRoom` with a reason)**
+```
+| [mark]                          |
+| The host didn't let you in      |   rejected
+| You can try again later.        |
+|---------------------------------|
+| This party has ended            |   closed
+| Salamat sa pagkanta!            |
+| [ Start your own party ]        |
+```
+Removed keeps today's copy + recover form.
+
+### Assumptions (slice 4)
+
+- Mobile scope: Mobile-first (D4) carried. Landscape notch: shells are `max-w-lg` centred, so no inset padding unless verify at 844×390 shows clipping.
+- Host Home shows "UP NEXT" (first 3 of the queue, same `ReservationRow`) + "See full queue" → Queue tab, per 12.8; host's own "My songs" stays below it; guest Home unchanged.
+- Guests tab badge = pending count; the Waiting section sorts oldest first; search is client-side over the snapshot (name contains, case/accents folded).
+- Reject: `participant.rejected` event, same credential revoke as remove (a pending guest has no songs to cancel). A rejected guest re-joining by link gets a fresh PENDING row (same as removed today).
+- Lock lives in both the Guests tab and Settings (same mutation). Lock does not stop reservations (separate toggle).
+- `autoAdvance`, `guestPlayback`, `countdownS` stay stored, unexposed (countdown config is P1, §20; master Assumptions limit Settings UI); songs per person 1–10.
+- Clear queue cancels PENDING + NEEDS_REPLACEMENT only; CALLED/PLAYING keep going.
+- Disconnect stage: revokes stage credential, clears lease; stage screen "Disconnected by the host" with "Pair again" (→ `/stage`); playback state kept, so re-pairing resumes like a lease lapse.
+- End party: `rooms.status=CLOSED`, playback IDLE, `room.closed` event; host also lands on the ended screen. Not reversible (confirm says so).
+- SW: see Review fixes R7.
+- CI on push/PR to `dev` and `main`: verify (drift check, `pnpm audit --audit-level high`, typecheck, lint, test, build), e2e, docker smoke (`docker compose --profile app up`, `/api/health` 200, CSP header). Postgres service image `postgres:17` with `pg_trgm`.
+- Request log: see Review fixes R8.
+- Graceful shutdown: see Review fixes R9.
+- Latency: from host action POST to the guest page showing the change, 10 samples on localhost, median + p95 written to `docs/report.md` as "localhost, not field-tested".
+- Docs: plain markdown, owner rule (no AI attribution). `docs/deploy.md` keeps its name; README links all docs.
+- Commit attribution: owner rule wins over the session trailer.
+
+### Done when (slice 4)
+
+- `pnpm typecheck && pnpm lint && pnpm test`: settings partial update (each key, validation, guest → 403/404), lock/unlock (join refused, existing guests fine), reject (cookie revoked, guest snapshot → rejected, rejoin gives new row), close (mutations refused, playback IDLE, stage lease cleared, cleanup still deletes), stage disconnect (old stage credential 401, re-pair works), clear queue (only PENDING/NEEDS_REPLACEMENT), `activeSongs` counts, `isSameOrigin`, SW routing table, sweeper skips closed/expired rooms (#5), pause race (#6), ack-on-match (#4).
+- `pnpm e2e`: journey spec DoD 1–20 green; approval → reject; lock blocks a new join; end party shows ended on guest + stage; host recovery from a fresh context; axe + no-overflow at 320 on Guests tab, Settings, Menu, ended/rejected screens; latency numbers printed.
+- `pnpm build`; `docker compose --profile app up` → `/api/health` 200; SIGTERM drain script exits 0 within 6 s.
+- CI workflow green on the PR.
+- Manual (verify): shots of every State vs `.shots/before/`.
+
+### Skills (slice 4)
+
+`frontend-design:frontend-design` + `impeccable` (Guests tab, Settings sheet in Videoke night, `DESIGN.md`), `mobile-native` (D4, landscape insets), `accessibility`/`frontend-a11y` (switches, badge, confirms), `security-review` (new host routes, SW, logs), `e2e-testing` (journey, multi-context), `docker-patterns` + `deployment-patterns` (compose, CI, SIGTERM). No `.claude/skills/` in repo. Read `node_modules/next/dist/docs/` guides on instrumentation, route handlers, proxy, output standalone before coding (AGENTS.md).
+
+### Build notes (slice 4)
+
+Handoffs `docs/handoffs/slice-4-{product,ops,journey}.md`. Checks at build: typecheck, lint, 214 vitest, 12 e2e (journey, latency, pwa, host included), shutdown-check exit 0, compose app profile health 200 + CSP nonce. Latency localhost median 30 ms / p95 37 ms (Play next → guest first row). CI audit uses `--prod` like salo: dev-only cross-spawn advisories via eslint-config-next. Request log silent under NODE_ENV=test; draining 503 code `DRAINING`.
+
+Verify 2026-12-14: checker ALL PASS (typecheck, lint, 214 vitest, 12 e2e, shutdown-check, prod audit); reviewer SHIPPABLE (fix-in-loop: shared `ui/confirm.tsx`); contract `docs/contracts/slice-4-host.md` 44/45 → CL1 fixed (stage pairing refused in a closed room, regression in `tests/host-controls.db.test.ts`), slice 1–3 suites 56/68/59 green (`rooms.ts` S1/X1 updated for `activeSongs` + REMOVED `details`); QA SHIPPABLE; UI critic SHIPPABLE after one fix-in-loop round (host Reserve md outline, Guests labels uppercase, removed screen logo, offline page heading/border; dismissed Menu settings row height as a nav row). Follow-ups `.shots/follow-ups.md` #9–12. Follow-up pass 2026-12-14: #9 (waiting names wrap, min 9rem, buttons drop under on phones) and #12 (host's ended screen: "Start a new party", e2e asserted) done; checks ALL PASS; #10, #11 open.
+
+### You need to do (slice 4)
+
+- [ ] Confirm Coolify Postgres allows `CREATE EXTENSION pg_trgm` (carried from slice 2; app boot fails without it).
+- [ ] After deploy: slice 3 real-device smoke; then tell me to delete `/stage-poc` (S3-D4).
+- [ ] Run `docs/qa-checklist.md` on real devices before the party.

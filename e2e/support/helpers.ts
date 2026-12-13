@@ -1,4 +1,21 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { stubYouTube } from "./yt-stub";
+
+const WAIT = { timeout: 15_000 };
+
+/** A tab in the bottom bar (the Guests tab carries a badge, so match the start of the name). */
+export const partyTab = (page: Page, name: string) => page.getByRole("navigation", { name: "Party" }).getByRole("button", { name: new RegExp(`^${name}`) });
+
+/** Pastes a YouTube link in the Songbook and reserves it; ends on Home. `suffix` rides on the URL (e.g. a Mix list). */
+export async function reserveSong(page: Page, id: string, suffix = "") {
+  await partyTab(page, "Songbook").click();
+  await page.getByRole("button", { name: "Paste a YouTube link" }).click();
+  await page.getByLabel("YouTube video link").fill(`https://youtu.be/${id}${suffix}`);
+  await expect(page.getByText(`Fixture Karaoke ${id}`)).toBeVisible(WAIT);
+  await page.getByRole("button", { name: "Reserve song" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "reserved" })).toBeVisible(WAIT);
+  await partyTab(page, "Home").click();
+}
 
 /** Fresh browser context = a different phone with its own cookies and storage. */
 export async function newPhone(browser: Browser, device: object = {}) {
@@ -31,4 +48,22 @@ export async function joinParty(page: Page, code: string, name: string) {
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(page).toHaveURL(/\/p\/[0-9a-f-]{36}$/);
+}
+
+/** Host pairs a fresh 1280x720 stage and taps Start. */
+export async function connectStage(host: Page, browser: Browser) {
+  await host.getByRole("button", { name: "Connect a stage" }).click();
+  const code = host.getByTestId("pairing-code").locator("[aria-hidden]");
+  await expect(code).toHaveText(/^\d{3} \d{3}$/, WAIT);
+  const digits = (await code.textContent())!.replace(" ", "");
+  const stage = await newPhone(browser, { viewport: { width: 1280, height: 720 } });
+  await stubYouTube(stage.context);
+  await stage.page.goto("/stage");
+  await stage.page.getByLabel(/code from the host/).fill(digits);
+  await stage.page.getByRole("button", { name: "Connect", exact: true }).click();
+  await expect(stage.page).toHaveURL(/\/stage\/[0-9a-f-]{36}$/, WAIT);
+  await expect(host.getByRole("button", { name: "Connect a stage" })).toHaveCount(0, WAIT);
+  await stage.page.getByRole("button", { name: "Start the stage" }).click();
+  await expect(stage.page.getByTestId("stage-qr")).toBeVisible(WAIT);
+  return stage;
 }

@@ -9,7 +9,7 @@ import { limitVideoCheck } from "@/server/limits";
 import { getVideoMeta } from "@/server/youtube/oembed";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; rid: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const { id, rid } = await params;
     const actor = await requireActor(id);
     if (!isUuid(rid)) throw new AppError(404, "RESERVATION_NOT_FOUND", "That song isn’t in the queue.");

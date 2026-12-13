@@ -13,9 +13,10 @@ test("host creates a party, guests join, identity survives reload and recovery",
   const guestCode = await readRecoveryCode(guest.page);
   expect(guestCode).toMatch(/^[0-9A-Z]{8}$/);
 
-  // Host sees the guest, live, without reloading.
+  // Host sees the guest on the Guests tab, live, without reloading.
   await expect(page.getByTestId("presence")).toHaveText("2 here", { timeout: 15_000 });
-  await expect(page.getByRole("listitem").filter({ hasText: "Kuya Ben" })).toContainText("Here now");
+  await page.getByRole("navigation", { name: "Party" }).getByRole("button", { name: "Guests" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Kuya Ben" })).toContainText("No reservations");
 
   // A guest has no host controls.
   await expect(guest.page.getByRole("button", { name: "Invite" })).toHaveCount(0);
@@ -49,7 +50,7 @@ test("host creates a party, guests join, identity survives reload and recovery",
 
   // Host removes a guest.
   await page.getByRole("button", { name: "Remove Kuya Ben" }).first().click();
-  const confirm = page.getByRole("group", { name: "Remove Kuya Ben?" });
+  const confirm = page.getByRole("group", { name: "Remove Kuya Ben from the party?" });
   await expect(confirm.getByRole("checkbox")).toBeChecked();
   await confirm.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Kuya Ben" })).toHaveCount(1, { timeout: 15_000 });

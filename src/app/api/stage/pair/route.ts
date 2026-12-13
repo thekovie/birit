@@ -10,7 +10,7 @@ const body = z.object({ code: z.string().regex(/^\d{6}$/, "Enter the 6-digit cod
 
 /** A stage screen redeems the host's code. Gets its own cookie (never the host's) and the room to open. */
 export async function POST(request: Request) {
-  return handle(async () => {
+  return handle(request, async () => {
     limitStagePair(clientIp(request.headers));
     const { code } = await readJson(request, body);
     const paired = await claimPairingCode(getDb(), code);

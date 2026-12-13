@@ -7,7 +7,7 @@ import { restart } from "@/server/playback/host-commands";
 const body = z.object({ reservationId: z.uuid() });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     const { reservationId } = await readJson(request, body);
     const { result } = await runMutation(getDb(), actor, { idempotencyKey: idempotencyKey(request), type: `playback.restart:${reservationId}` }, (tx, _room, a) => restart(tx, a, reservationId));

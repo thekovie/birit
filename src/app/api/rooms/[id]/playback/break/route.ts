@@ -4,7 +4,7 @@ import { runMutation } from "@/server/mutations";
 import { takeBreak } from "@/server/playback/host-commands";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     const { result } = await runMutation(getDb(), actor, { idempotencyKey: idempotencyKey(request), type: "playback.break" }, (tx, _room, a) => takeBreak(tx, a));
     return ok(result);

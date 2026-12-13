@@ -11,7 +11,7 @@ import { redeemRecoveryCode } from "@/server/rooms/recovery";
 const bodySchema = z.object({ code: z.string().max(20) });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const roomId = (await params).id;
     const { code } = await readJson(request, bodySchema);
     limitRecover(clientIp(request.headers), roomId);

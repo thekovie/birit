@@ -55,7 +55,7 @@ export async function openEventStream(db: Db, actor: Actor, address: string, cur
             last = event.id;
             // Removed: they get this last event, then the revoke notice, and nothing after.
             if (event.type === "participant.removed" && event.payload.participantId === actor.participantId) {
-              push("event: session.revoked\ndata: {}\n\n");
+              push(`event: session.revoked\ndata: ${JSON.stringify({ reason: event.payload.reason ?? "removed" })}\n\n`);
               end();
               return;
             }
@@ -73,6 +73,7 @@ export async function openEventStream(db: Db, actor: Actor, address: string, cur
     onChange: (revision) => {
       if (!(revision <= last)) void flush();
     },
+    onClose: () => end(),
     // The stage hears a head count only, never who is here.
     onPresence: (connected) => push(`event: presence\ndata: ${JSON.stringify(isStage ? { count: connected.length } : { connected })}\n\n`),
   }, isStage);

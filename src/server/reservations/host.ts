@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import type { Actor } from "@/lib/permissions";
 import { orderQueue, type QueueMode } from "@/lib/queue/order";
 import { requireHost } from "@/server/auth/actor";
@@ -103,4 +103,16 @@ async function needsAttention(tx: Tx, room: RoomRow, reservationId: string) {
   if (!row) throw new AppError(404, "RESERVATION_NOT_FOUND", "That song isn’t in the queue.");
   if (row.status !== "NEEDS_REPLACEMENT") throw new AppError(409, "NOT_FAILED", "That song isn’t waiting for a new video.");
   return row;
+}
+
+/** Cancels every waiting song and every song waiting for a new video; the one being sung keeps going. */
+export async function hostClearQueue(tx: Tx, room: RoomRow, actor: Actor): Promise<Applied<{ cleared: number }>> {
+  requireHost(actor);
+  const cleared = await tx
+    .update(reservations)
+    .set({ status: "CANCELLED", pinnedNext: false, finishedAt: sql`now()` })
+    .where(and(eq(reservations.roomId, room.id), inArray(reservations.status, ["PENDING", "NEEDS_REPLACEMENT"])))
+    .returning({ id: reservations.id });
+  if (cleared.length === 0) return { result: { cleared: 0 }, event: null };
+  return settle(tx, room.id, { result: { cleared: cleared.length }, event: { type: "queue.cleared", payload: { count: cleared.length } } });
 }

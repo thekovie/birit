@@ -14,7 +14,7 @@ const bodySchema = z.object({ code: z.string().max(20), name: z.string().max(200
 const replays = () => createReplayStore<Joined>("join-room");
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const roomId = (await params).id;
     const key = optionalIdempotencyKey(request);
     if (!key) throw new AppError(400, "IDEMPOTENCY_KEY", "Missing or invalid Idempotency-Key header.");

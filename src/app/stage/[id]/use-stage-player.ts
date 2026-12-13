@@ -12,8 +12,6 @@ const ERROR_CARD_MS = 4000;
 const HEARTBEAT_MS = 15_000;
 const POSITION_MS = 10_000;
 const RESUME_BACK_S = 3;
-// Older commands are carried out but not acknowledged: the host has long given up on them.
-const COMMAND_FRESH_MS = 10_000;
 const PLAYER_RETRY_MS = [5000, 10_000, 30_000];
 const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2 } as const;
 
@@ -58,13 +56,12 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
   const tryAck = useCallback(() => {
     const snap = latest.current;
     if (!snap) return;
-    const { commandId, commandAt, ackedCommandId, state } = snap.playback;
+    const { commandId, ackedCommandId, state } = snap.playback;
     if (!commandId || commandId === ackedCommandId || acked.current === commandId) return;
     const playerState = player.current?.getPlayerState();
     const matched = state === "PLAYING" ? playerState === YT_STATE.PLAYING : state === "PAUSED" ? playerState === YT_STATE.PAUSED : state === "LOADING" ? loaded.current?.key === runKey(snap.playback) : true;
     if (!matched) return;
     acked.current = commandId;
-    if (commandAt !== null && snap.serverNow - commandAt > COMMAND_FRESH_MS) return;
     post("ack", { commandId }).catch(() => {});
   }, [post]);
 

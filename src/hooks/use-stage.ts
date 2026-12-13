@@ -1,15 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { StreamState } from "@/hooks/use-room";
-import { api, newKey } from "@/lib/api-client";
+import { revokedReason, type StreamState } from "@/hooks/use-room";
+import { api, ApiError, newKey } from "@/lib/api-client";
 import type { StageSnapshot } from "@/lib/snapshot";
 
 const STREAM_RESTART_MS = 5000;
 const REFRESH_RETRY_MS = 3000;
 const POLL_WITHOUT_STREAM_MS = 10_000;
 
-export type StageEnd = "replaced" | "closed" | null;
+export type StageEnd = "replaced" | "disconnected" | "closed" | null;
+
+const revokedEnd = (reason: unknown): StageEnd => (reason === "disconnected" ? "disconnected" : "replaced");
 
 /**
  * The stage screen's view of the party: its own snapshot, refetched on every event (events carry no data), and the
@@ -47,9 +49,10 @@ export function useStage(roomId: string) {
         again.current = false;
         failed = await refresh().then(
           () => false,
-          (error: { status?: number }) => {
-            if (error.status === 403) setEnd("replaced");
-            else if (error.status === 404) setEnd("closed");
+          (error: unknown) => {
+            const status = error instanceof ApiError ? error.status : undefined;
+            if (status === 403) setEnd(revokedEnd((error as ApiError).details?.reason));
+            else if (status === 404) setEnd("closed");
             return true;
           },
         );
@@ -75,9 +78,9 @@ export function useStage(roomId: string) {
       const { count } = JSON.parse((event as MessageEvent).data) as { count: number };
       setSnapshot((s) => (s ? { ...s, connected: count } : s));
     });
-    source.addEventListener("session.revoked", () => {
+    source.addEventListener("session.revoked", (event) => {
       source.close();
-      setEnd("replaced");
+      setEnd(revokedEnd(revokedReason((event as MessageEvent).data)));
     });
     source.onopen = () => {
       setStream("live");

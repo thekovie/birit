@@ -6,7 +6,7 @@ import { runMutation } from "@/server/mutations";
 import { removeGuest } from "@/server/rooms/people";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string; pid: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const { id, pid } = await params;
     const actor = await requireActor(id);
     requireHost(actor);

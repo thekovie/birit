@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Room event stream (SSE). Authenticated like every other room endpoint; strangers get 404. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireActor((await params).id);
     const url = new URL(request.url);
     // EventSource sends Last-Event-ID on reconnect; the first connection passes the rendered revision as ?after=.

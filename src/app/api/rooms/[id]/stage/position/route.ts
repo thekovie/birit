@@ -8,7 +8,7 @@ const body = z.object({ runNo: z.number().int(), positionS: z.number().finite().
 
 /** Where the song is, every ~10 s. No revision and no event, so it costs the phones nothing. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  return handle(async () => {
+  return handle(request, async () => {
     const actor = await requireStage((await params).id);
     limitMutations(actor);
     return ok(await savePosition(getDb(), actor, await readJson(request, body)));

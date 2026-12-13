@@ -19,6 +19,7 @@ export interface Subscriber {
   onChange: (revision: number) => void;
   /** Who is connected now. Not durable and not a revision: a restart simply starts from whoever reconnects. */
   onPresence: (connected: string[]) => void;
+  onClose?: () => void;
 }
 
 // NOTIFY is only a doorbell: streams read from the durable event log, so a missed notification costs latency,
@@ -119,6 +120,11 @@ class Hub {
       throw error;
     }
     return release;
+  }
+
+  /** Asks every open stream to end (shutdown). Each one unsubscribes itself, so the totals fall to zero. */
+  closeAll() {
+    for (const set of [...this.subscribers.values()]) for (const subscriber of [...set]) subscriber.onClose?.();
   }
 
   stats() {
