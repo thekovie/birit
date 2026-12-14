@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "@/components/ui/toast";
@@ -19,7 +20,12 @@ export function useAdminAction() {
     setError(null);
     try {
       await api(path, { method, body });
-      toast.show(done);
+      toast.show(
+        <span className="flex items-center gap-2">
+          <Check className="size-4 shrink-0 text-ok" aria-hidden />
+          {done}
+        </span>,
+      );
       // Stay busy: the row disappears on refresh, so a second tap can't repeat the action.
       router.refresh();
     } catch (e) {

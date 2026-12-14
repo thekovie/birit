@@ -11,7 +11,7 @@ The MVP is five slices. Each slice is one session (`/workflow:kickoff slice N of
 | 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR #2) |
 | 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | landed (PR #3) |
 | 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | landed (PR #4) |
-| 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | landed (PR pending) |
+| 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | landed (PR #5) |
 
 Status: planned (all slices)
 
@@ -992,7 +992,7 @@ Verify 2026-12-14: checker ALL PASS (typecheck, lint, 214 vitest, 12 e2e, shutdo
 
 ## Slice 5: seed catalog, import, admin moderation
 
-Status: landed (PR pending)
+Status: landed (PR #5)
 
 Trace: researcher brief 2026-12-14 (cited below; `countCatalogFailure`, `contribute`, `fetchOembed`, `env.ts` re-read by the main session). plan-critic 2026-12-14 (sonnet, 1 pass): NEEDS WORK → import moved into `src/` (runs at start), expression-index upsert, import update rules, approve locking/defaults/prefill, verify rules, seed schema, session details, copy, D5 "set default" wording; S5-D2 settled by fact; S5-D5 added. Baseline `.shots/before/` (songbook empty 320/390/768/1280, search no-results 390/1280, host songbook 390, `/admin` 404 390) with geometry JSON, 0 findings. Slice 4 shots + follow-ups (#10, #11 still open) moved to `.shots-slice4-old/`.
 
@@ -1136,6 +1136,7 @@ Empty list → "Nothing waiting." under its heading. Rows stack single-column at
 Handoff `docs/handoffs/slice-5-implementer.md`. Seed: 84 songs, 93 versions (OPM 48, English 36, Tito & Tita 23, Popular 20, Birit 16, Duets 10, Christmas 9); `pnpm catalog:verify` 93 ok / 0 not ok on 2026-12-14. Checks at build: typecheck, lint, 251 vitest, 14 e2e, build. Main-session fix: import no longer aborts when a seed default moves onto a song that already has a default. Seed artist choices to eyeball: Ang Pasko Ay Sumapit = Traditional; Bakit Ngayon Ka Lang = Freestyle feat. Pops Fernandez; Hanggang Ngayon = Ogie Alcasid & Regine Velasquez. Popular rank order is editorial judgement.
 
 Verify 2026-12-14: checker ALL PASS (typecheck, lint, 251 vitest, 14 e2e, build, no drizzle drift, docker smoke health 200 + import log); reviewer (opus) SHIPPABLE incl. D5 security checklist (fix-in-loop: reuse `isUuid`; SOURCES.md rule wording); contract `docs/contracts/slice-5-admin.md` + `scripts/contract/admin.ts` 30/32 → F1 (approve without `label` → 422) and F2 (`POST /api/admin/session` parsed body before the admin-off 404) fixed, rerun 32/32; QA SHIPPABLE; UI critic SHIPPABLE after one fix-in-loop round (songbook meta line wraps and keeps "· N versions" whole, /admin date/id/separators nowrap, all-empty "Suggested" line hidden, approve error marks empty fields, /admin headings jeepney like Songbook; hidden-row separator fixed after the reshoot). Follow-ups `.shots/follow-ups.md` #13–17. Follow-up pass 2026-12-14: #13 (server start deletes all `admin_sessions`, so a rotated token's sessions die; owner signs in again after each deploy) and #15 (test: hidden default drops out of songbook versions, no default → [+] opens the version sheet) done; 252 vitest, 14 e2e, admin contract 31/31 + NA1 green; #14, #16, #17 open.
+Follow-up pass 2 2026-12-14 (branch `fix/follow-ups-10-17`): slice-4 #10 (handle() counts in-flight requests; shutdown waits for them and streams, 5 s cap) and #11 (inline role=alert error inside Party settings / Menu sheets, cleared on close); slice-5 #14 (Songbook re-asks on visibility/focus return), #16 (measured: only version-sheet checked radio failed at 2.96:1 → `accent-magenta-ink`, now 6.37:1), #17 (owner: match the Songbook; check icon on /admin success toasts) done. Checks ALL PASS (253 vitest, 14 e2e, build, shutdown-check); reviewer re-check SHIPPABLE (fix-in-loop: clear sheet error on close); QA re-check SHIPPABLE; UI critic re-check SHIPPABLE. No follow-ups open.
 
 ### You need to do (slice 5)
 

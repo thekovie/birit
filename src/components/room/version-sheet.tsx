@@ -26,7 +26,7 @@ function Versions({ song, busy, onReserve, cta = "Reserve song", onPaste }: { so
         <legend className="mb-1 font-semibold">Pick a version</legend>
         {song.versions.map((v) => (
           <label key={v.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg bg-raise px-3 py-2">
-            <input type="radio" name="version" checked={picked === v.id} onChange={() => setPicked(v.id)} className="size-5 shrink-0 accent-magenta" />
+            <input type="radio" name="version" checked={picked === v.id} onChange={() => setPicked(v.id)} className="size-5 shrink-0 accent-magenta-ink" />
             <span className="min-w-0 flex-1">
               <span className="block wrap-anywhere font-semibold">{v.label}</span>
               {v.channel ? <span className="block truncate text-sm text-ink-soft">{v.channel}</span> : null}
