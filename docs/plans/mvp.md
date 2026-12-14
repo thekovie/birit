@@ -10,8 +10,8 @@ The MVP is five slices. Each slice is one session (`/workflow:kickoff slice N of
 | 1 | Foundation: scaffold from salo's core, schema, rooms, sessions, realtime, YouTube URL normaliser, design tokens, brand, embed PoC | landed (PR #1) |
 | 2 | Reservations, queue engine (fair + FIFO), host overrides, songbook search + UI, metadata (oEmbed) | landed (PR #2) |
 | 3 | Stage: pairing, IFrame player, playback state machine, commands + acks, auto-progression, failure handling, idle/transition/intermission/error screens | landed (PR #3) |
-| 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | landed (PR pending) |
-| 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | planned (can run in parallel with 2–4) |
+| 4 | Host control center, guest management/approval/locking/removal, recovery codes, PWA, Docker/CI, e2e, security + a11y + visual review | landed (PR #4) |
+| 5 | Seed catalog: 60–100 songs with oEmbed-verified karaoke video IDs, import script, contribution moderation | landed (PR pending) |
 
 Status: planned (all slices)
 
@@ -64,7 +64,7 @@ The brief has ~150 discrete requirements. These rows group them by brief section
 | 37 | Final deliverables 1–13 + implementation report (§26) | docs/: design.md, api.md, realtime.md, deployment.md, qa-checklist.md, report.md | 4 | planned |
 | 38 | Addendum: "Implement a searchable internal song catalog… pg_trgm… Do not implement direct YouTube search" | `songs`, `song_aliases`, `karaoke_versions`; trigram + ILIKE search | 2 | planned |
 | 39 | Addendum: "Target 100–200… If necessary, launch with 50–100 verified songs… Never fabricate YouTube video IDs" | Slice 5: candidate IDs from web search, each checked by oEmbed (200 + title fuzzy-matches song + contains "karaoke"); spot-play a sample on a real device; failures never published; UI never claims "verified playable" | 5 | planned |
-| 40 | Addendum: "Support importing and updating catalog entries through CSV or JSON seed files… idempotent… must not overwrite community contributions" | `catalog/seed.json` + `pnpm catalog:import` upsert by `video_id`, `source='seed'` rows only | 5 | planned |
+| 40 | Addendum: "Support importing and updating catalog entries through CSV or JSON seed files… idempotent… must not overwrite community contributions" | `catalog/seed.json` imported at server start (slice 5), upsert by `video_id`, `source='seed'` rows only | 5 | planned |
 | 41 | Addendum: Songbook UI list + wireframes ("Make the songbook the primary song discovery interface") | Songbook is the guest's Reserve tab; paste-link always on top | 2 | planned |
 | 42 | Addendum: Community contributions "remain unpublished until approved" | Opt-in checkbox after reserving a new link → `catalog_contributions` (no name/room stored); admin page (D5) | 2,5 | planned |
 | 43 | Addendum: YouTube compliance (separate own data from API metadata; refresh) | `video_metadata_cache` separate from `songs`; refreshed when older than 30 days on read | 2 | planned |
@@ -115,7 +115,7 @@ New pieces:
      | 153 | missing referrer / config (verify in PoC) | host sees "stage configuration problem"; audience never sees codes |
      | no PLAYING within 20 s | timeout | one reload, then fail |
 
-     Only 100/101/150 from a stage that actually loaded that reservation count toward catalog `failure_count`; UNAVAILABLE is a soft hide `catalog:review` can undo.
+     Only 100/101/150 from a stage that actually loaded that reservation count toward catalog `failure_count`; UNAVAILABLE is a soft hide the `/admin` page can undo (slice 5; D5 replaced the CLI).
    - On failure the singer's replace screen first offers other published versions of the same song (via `version_id`), then paste-a-link.
 4. **Countdown**: `CALLED` lasts `transition_countdown_s` (default 5) then the stage itself sends `start` (server accepts only for the current `session_no`), so a sleeping host phone never blocks it.
 5. **YouTube**: shared `parseYouTubeUrl()`; oEmbed status map: 400 = invalid id, 401/403 = embedding likely off, 404 = gone/private, 5xx/timeout = unknown; 200 is never shown as "playable". Metadata via `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<validated id>&format=json` (built from the id, never the user's URL), 3 s timeout, cached in `video_metadata_cache`.
@@ -158,7 +158,7 @@ Guest/host phone (320, 390, 768, desktop 1280):
 
 **Answered 2026-12-12 by the owner:** D1 **Birit** · D2 **salo core (Next 16 + Drizzle + SSE + POST acks)** · D3 **Videoke night** · D4 Mobile-first (from brief) · D5 **Admin web page** (owner chose over the CLI) · D6 **Public repo, dev → main like salo** · D7 **End of current round** · D8 **Build defer now** · D9 **Rotate code + token**, Remove sheet offers "Also regenerate invite" · D10 **Host reserves for anyone (incl. phoneless singer); guests only for themselves** · D11 **One tap + Undo for songbook songs; confirm for pasted links** · M1/M2 sketch: **matches**.
 
-D5 detail (admin page, slice 5): `/admin` sign-in with `ADMIN_TOKEN` env (unset = admin disabled, 404), timing-safe compare, tiered rate limit, issues an HttpOnly `admin` cookie (8 h) stored hashed; Origin check on mutations; lists pending contributions + UNAVAILABLE versions with approve / reject / restore / set default; noindex. Security review covers it before landing.
+D5 detail (admin page, slice 5): `/admin` sign-in with `ADMIN_TOKEN` env (unset = admin disabled, 404), timing-safe compare, tiered rate limit, issues an HttpOnly `admin` cookie (8 h) stored hashed; Origin check on mutations; lists pending contributions + UNAVAILABLE versions with approve / reject / restore / make default (on approve); noindex. Security review covers it before landing.
 
 Options as asked:
 
@@ -772,7 +772,7 @@ Verify 2026-12-13: reviewer SHIPPABLE after one blocker round (presence wipe on 
 
 ## Slice 4: host control center, guest management, PWA, ops, journey e2e, docs
 
-Status: landed (PR pending)
+Status: landed (PR #4)
 
 Trace: researcher brief 2026-12-13 (cited below). plan-critic 2026-12-13 (sonnet, 1 pass): NEEDS WORK → Review fixes R1–R11 applied, countdown selector cut (P1), safe-area padding moved to verify-only, 12.9 copy restored, S4-D1 deviations listed, S4-D2 option added. Baseline `.shots/before/` (host-home 320/390/768/1280 with a pending guest, guest-pending, host/guest menu, invite sheet, remove confirm, removed guest, queue host, join default/locked/closed, /new advanced) with geometry JSON. Slice 3 shots + `follow-ups.md` moved to `.shots-slice3-old/` (untracked).
 
@@ -988,3 +988,157 @@ Verify 2026-12-14: checker ALL PASS (typecheck, lint, 214 vitest, 12 e2e, shutdo
 - [ ] Confirm Coolify Postgres allows `CREATE EXTENSION pg_trgm` (carried from slice 2; app boot fails without it).
 - [ ] After deploy: slice 3 real-device smoke; then tell me to delete `/stage-poc` (S3-D4).
 - [ ] Run `docs/qa-checklist.md` on real devices before the party.
+
+
+## Slice 5: seed catalog, import, admin moderation
+
+Status: landed (PR pending)
+
+Trace: researcher brief 2026-12-14 (cited below; `countCatalogFailure`, `contribute`, `fetchOembed`, `env.ts` re-read by the main session). plan-critic 2026-12-14 (sonnet, 1 pass): NEEDS WORK → import moved into `src/` (runs at start), expression-index upsert, import update rules, approve locking/defaults/prefill, verify rules, seed schema, session details, copy, D5 "set default" wording; S5-D2 settled by fact; S5-D5 added. Baseline `.shots/before/` (songbook empty 320/390/768/1280, search no-results 390/1280, host songbook 390, `/admin` 404 390) with geometry JSON, 0 findings. Slice 4 shots + follow-ups (#10, #11 still open) moved to `.shots-slice4-old/`.
+
+### Ask ledger (slice 5)
+
+| # | User's words (quoted, `docs/brief.md`) | Planned change | Status |
+|---|---|---|---|
+| 5.1 | "Target 100–200 popular songs… If necessary, launch with 50–100 verified songs rather than delaying" (:1811, :2000) | `catalog/seed.json` with ~80 songs (min 60) across all 7 chip categories; ~80 under brief :2000 ("if necessary, launch with 50–100") given the 2026-12-15 deadline | done |
+| 5.2 | "Research popular Filipino karaoke songs using reputable independent references, karaoke popularity lists, and music publications." + the 7 priority groups (:1815-1823) | Song list built from web sources, each song tagged with chip categories (`Popular, OPM, English, Birit, Duets, Tito & Tita, Christmas`); sources listed in `catalog/SOURCES.md` | done |
+| 5.3 | "Provide at least one verified YouTube karaoke video reference per published song. Where practical, provide additional versions" (:1825-1827) | ≥1 version per song, 2 for ~10 top songs; exactly one `is_default` per song | done |
+| 5.4 | "Never fabricate YouTube video IDs, metadata, musical keys, or playback availability." (:1829) | IDs copied only from real youtube.com URLs found by web search; `pnpm catalog:verify` drops any id whose oEmbed isn't 200, whose title doesn't match the song, or lacks "karaoke"/"minus one"/"instrumental"; no keys stored; UI never says "verified playable" | done |
+| 5.5 | "Do not use unofficial YouTube scraping." (:1831) | Only the public oEmbed endpoint (as the app already uses) + ordinary web search; no youtube.com HTML fetches | done |
+| 5.6 | "If automated verification is unavailable, provide a documented manual catalog verification process." (:1833) | `docs/catalog.md`: how to add a song, run verify, spot-play on a TV, import | done |
+| 5.7 | "Support importing and updating catalog entries through CSV or JSON seed files." / "Seed imports must be idempotent and must not overwrite community contributions." (:1835-1837) | `importCatalog()` runs at server start (JSON, bundled); upsert by `video_id` for `source='seed'` only, skips community rows; songs found-or-created by `(lower(title), lower(artist))` | done |
+| 5.8 | "New contributions should remain unpublished until approved through a moderation process." / "Contribution review workflow" (P1, :1929, :1967) + D5 (owner chose admin web page) | `/admin` behind `ADMIN_TOKEN`: pending contributions → approve (title/artist required, attach or create song) / reject | done |
+| 5.9 | "Do not mark a video permanently unavailable based solely on a temporary network interruption." (:1963) + plan row 44 | `/admin` lists UNAVAILABLE versions → Restore (status PUBLISHED, `failure_count=0`, `last_failure_rooms=[]`) | done |
+| 5.10 | "Duplicate videos do not produce duplicate catalog entries." / "Unapproved contributions do not appear in the public songbook." (:1988-1990) | Existing `video_id` unique indexes; approve is a no-op if the video already has a version; tests assert both | done |
+| 5.11 | "Never publish a user's name, private room information, or private reservation history as part of a catalog contribution." (:1927) | Admin list shows only video id, oEmbed title/channel/thumbnail, suggestions, date (schema already stores nothing else) | done |
+
+### Today
+
+- Catalog tables built in slice 2 (`src/server/db/schema.ts:179-249`): `songs` has no unique key; `karaoke_versions.video_id` unique (:215); `catalog_contributions.video_id` unique (:248), `status` free text default `PENDING`; no one-default-per-song constraint. Migrations 0000–0003; next is 0004. CI fails on schema drift (`.github/workflows/ci.yml`, `git diff --exit-code drizzle`).
+- Songbook search (`src/server/reservations/songbook.ts`) lists only songs with a PUBLISHED version, `LIMIT 20`, default order `popular_rank ASC NULLS LAST`. Chips `src/components/room/songbook-tab.tsx:19`; empty-catalog copy :173 shows only when unfiltered search returns 0.
+- Contributions written by `contribute()` (`src/server/reservations/reserve.ts:45-53`): video id + optional suggestions, nothing about room or person.
+- `countCatalogFailure` (`src/server/playback/coordinator.ts:83-92`) flips to UNAVAILABLE at 2 rooms; nothing ever un-flips it.
+- `fetchOembed` (`src/server/youtube/oembed.ts:25`) not exported; scripts run with native type stripping (`scripts/contract/*.ts` use `postgres` + raw SQL; no `tsx`) and can't import `src/` (extensionless imports, `@/` alias).
+- Runtime image copies only standalone + static + `drizzle` (`Dockerfile:27-32`); migrations run at boot (`src/instrumentation-node.ts:10-14`).
+- No `ADMIN_TOKEN` in `src/env.ts`; `docs/deploy.md:41` already documents it as slice 5. `/admin` returns the app 404 today.
+- Reusable: `newToken`/`hashToken`/`credentialCookieOptions` (`src/server/auth/credentials.ts`), `createTieredLimiter` + `singleton` + `clientIp`, proxy Origin check on all non-GET `/api/*` (`src/proxy.ts:11,23`), `handle`/`readJson`/`ok`/`AppError` (`src/server/http.ts`), `cleanText` (`src/server/reservations/schema.ts:10`), UI `Button`/`Input`/`Label`/`Confirm`/`ToastProvider` (`src/components/ui/`).
+
+### Approach
+
+1. **Seed data** `catalog/seed.json`: `[{title, artist, aliases[], categories[], popularRank?, versions: [{videoId, label, channel, isDefault}]}]`. Built by web research (song lists from music publications / karaoke charts; video IDs only from real YouTube URLs in search results). `catalog/SOURCES.md` lists the sources. Zod seed schema (`src/server/catalog/seed-schema.ts`): every category one of the seven chip strings exactly; `popularRank` set iff `categories` has "Popular"; exactly one `isDefault` version per song; `videoId` passes `isVideoId`.
+2. **`pnpm catalog:verify`** (`scripts/catalog/verify.ts`, native TS, no deps, not run in CI since it needs the network): for each version, oEmbed (8 s timeout, 1 request/300 ms). 200 + title rule → `ok`; 400/401/403/404 → `rejected`; 5xx/timeout retried once then `unreachable` (not a bad id, still exit 1). Title rule: normalise both (NFKD, strip diacritics + punctuation, lowercase, collapse spaces); pass if the song title or any alias is a substring of the oEmbed title AND it contains karaoke / minus one / instrumental. Rewrites only `channel` in `seed.json` from `author_name`, writes `catalog/verify-report.json`, never deletes; the author removes failures by hand and re-runs until exit 0. A vitest test asserts every `seed.json` video id is `ok` in the committed report (guards hand-added ids).
+3. **`importCatalog(db, seed)`** in `src/server/catalog/import.ts` (Drizzle; `seed` = `import seed from "../../../catalog/seed.json"`, zod-validated; `resolveJsonModule` already on, `tsconfig.json:12`). One transaction:
+   - Song via shared `findOrCreateSong(tx, title, artist)` in `src/server/catalog/songs.ts`: raw `sql` `INSERT … ON CONFLICT ((lower(title)), (lower(artist))) DO UPDATE SET title = songs.title RETURNING id` (Drizzle can't target an expression index; `DO NOTHING` returns no id). Then sets that song's categories + rank from the seed.
+   - Aliases only added: `ON CONFLICT (song_id, lower(alias)) DO NOTHING`.
+   - Versions: new `video_id` inserts PUBLISHED `source='seed'`. Existing `source='seed'` row: update only `song_id`, `label`, `channel`; never `status`, `failure_count`, `last_failure_rooms`. Existing community row: skip + log. Import never deletes (a version dropped from the seed stays until SQL).
+   - Seed `isDefault` honoured only when the song has no default row of any status/source; otherwise inserts `is_default=false`.
+   - Idempotent: a second run changes nothing.
+4. **Runs at server start**: `src/instrumentation-node.ts` awaits `importCatalog` after `migrateDb`, in its own try/catch that logs and never exits. Bundled with the app (the standalone image has no `postgres` package for a loose script: `.next/standalone/node_modules` holds only next/react/react-dom), so no Dockerfile change and no `pnpm catalog:import`. `CATALOG_IMPORT=off` env (default on) skips it, for the unseeded state and anyone who wants an empty songbook. Vitest calls `importCatalog` directly.
+5. **Migration 0004**: `songs_title_artist_uq` on `(lower(title), lower(artist))`; unique `(song_id, lower(alias))`; partial unique `karaoke_versions (song_id) WHERE is_default`; CHECK on `catalog_contributions.status` (PENDING/APPROVED/REJECTED) + `reviewed_at`; table `admin_sessions (hash pk, expires_at)`. Safe on existing data: no `src/` code inserts songs (prod table empty); test fixtures have distinct pairs and ≤1 default.
+6. **Admin** (D5 detail): `ADMIN_TOKEN` via the existing trimming `optional` helper + `.min(32)` in `env.ts` (empty → unset via `withoutEmpty`). Unset → page `notFound()`, routes 404.
+   - `POST /api/admin/session` sign in: SHA-256 both sides + `timingSafeEqual`; wrong token 401 `BAD_TOKEN` (403 stays the proxy's `FORBIDDEN_ORIGIN`); tiered limit 5/min per IP + 50/min all → 429. Sets cookie `birit_admin` = `{...credentialCookieOptions(APP_URL), maxAge: 8*3600}` (D5 text said `admin`; renamed to match `birit_*`), hash stored in `admin_sessions` with `expires_at` +8 h; expired rows deleted on sign-in. `DELETE /api/admin/session` deletes the row + cookie.
+   - `requireAdmin()` (once, `src/server/admin/session.ts`): cookie → hash → `admin_sessions.expires_at > now()`, else 401. Used by the page and all routes. Page with an expired/unknown cookie renders sign-in with "Your session ended. Sign in again."
+   - `POST /api/admin/contributions/[id]/{approve,reject}`, `POST /api/admin/versions/[id]/restore`. All under `/api/` so the proxy Origin check applies.
+   - Page `/admin` server component: signed out → token form; signed in → two lists (M9). Reads `video_metadata_cache` only (no network); no cache row → "Title unavailable · <videoId>"; thumbnail from `thumbnailUrl(videoId)`. Pending: `created_at ASC`, capped at 50, heading shows full count. Hidden: sorted by song title; a songless version shows its label.
+   - `robots: noindex`; add `admin` to `robots.ts` disallow and the `X-Robots-Tag` source in `next.config.ts`.
+7. **Approve** (S5-D3): locks the contribution `FOR UPDATE`, requires PENDING (else 409), takes `video_id` from the row, never the body. Form: Title/Artist prefill from `suggested_title`/`suggested_artist` only (empty if none), YouTube title shown above as reference; Label prefills from `suggested_version`, blank → "Karaoke". Title + artist required ("Add a title and an artist."). `findOrCreateSong` → insert PUBLISHED `source='community'` version. Default: auto when the song has no PUBLISHED default, else the "Make default" checkbox; either way clear `is_default` on the song's other rows first, same transaction. Video already a version → contribution APPROVED, nothing inserted. New songs have `categories='{}'`, no rank: search only, not chips. Status → APPROVED, `reviewed_at=now()`.
+   - Reject: PENDING only (else 409) → REJECTED, `reviewed_at`.
+8. **Restore**: requires UNAVAILABLE (else 409) → PUBLISHED, `failure_count=0`, `last_failure_rooms='[]'`.
+9. **Copy**: rate limited "Too many tries. Wait a minute and try again."; toasts "Approved" / "Rejected" / "Restored"; failure "That didn't go through. Try again."; buttons disabled in flight; long titles wrap (`break-words`).
+10. **Docs**: `.env.example` (`ADMIN_TOKEN`, `CATALOG_IMPORT`), `docs/deploy.md` (move `ADMIN_TOKEN` into the table; import-at-start line), `docs/api.md` (admin routes), `docs/catalog.md` (manual verification process, 5.6), `docs/report.md` slice-5 lines. `playwright.config.ts` webServer env gets a 32+ char `ADMIN_TOKEN`. `tests/helpers/db.ts` truncates `admin_sessions`; tests reset the admin limiter singleton.
+
+Rejected: loose `.mjs` import script (no `postgres` in the runtime image); `tsx` dependency (not needed once import lives in `src/`); CLI moderation (owner chose the page, D5).
+
+### Reuse
+
+`credentials.ts` token/hash/cookie options; `rate-limit.ts` tiered limiter + `singleton` + `clientIp`; `http.ts` handle/readJson/ok/AppError; `cleanText`; `thumbnailUrl`/`isVideoId` (`src/lib/youtube.ts`); proxy Origin check; UI `Button`/`Input`/`Label`/`Confirm`/`ToastProvider` (mounted again on `/admin`). Import and approve share `findOrCreateSong` (`src/server/catalog/songs.ts`).
+
+### Not doing
+
+Data API / durations / musical keys; CSV import (JSON satisfies "CSV or JSON"); community "report wrong version"; editing or deleting published songs from `/admin` (SQL if needed); "show all"/pagination in the Songbook (S5-D4 asks); counting player-init failures toward `failure_count` (plan line ~622 said so; code doesn't, and that is safer: init failures are the TV's fault, not the video's). Follow-ups #10, #11 from slice 4 (separate `/workflow:verify follow-ups`).
+
+### States
+
+- Songbook (guest + host, 320/390/768/1280): populated default list (top 20 by rank), each chip filtered, search hit by title / artist / alias (e.g. "dadalhin" → Dadalhin), no results (unchanged), song with 2 versions → version sheet, one-tap reserve on default. Unseeded (`CATALOG_IMPORT=off`, empty DB): empty-catalog copy unchanged.
+- `/admin` (320 + 390 + 1280): token unset → 404; signed out form; wrong token error; rate-limited error; signed in with both lists empty ("Nothing waiting."); pending list (incl. a row with no cache: "Title unavailable"); approve form (prefilled, error when title/artist empty); Reject confirm (S5-D5); row leaves list with toast; in-flight disabled; UNAVAILABLE list + Restore; session expired → sign-in with notice; Sign out.
+
+### Mockups (slice 5, text sketch)
+
+**M8 Admin, signed out**
+```
++--------------------------------------+
+| [mark] Birit admin                   |
+| Admin token                          |
+| [ ••••••••••••••••••••            ]  |
+| [ Sign in ]                          |
+| (error line: "That token didn't work.")|
++--------------------------------------+
+```
+
+**M9 Admin, signed in**
+```
++--------------------------------------+
+| [mark] Birit admin         [Sign out]|
+| SONG SUGGESTIONS (3)                 |
+| [thumb] Dadalhin - Regine (Karaoke)  |
+|   Channel · suggested 2026-12-14     |
+|   Suggested: Dadalhin / Regine / —   |
+|   [Watch on YouTube ↗]               |
+|   Title  [Dadalhin              ]    |
+|   Artist [Regine Velasquez      ]    |
+|   Version label [Karaoke        ]    |
+|   [x] Make default version           |
+|   [ Approve ]   [ Reject ]           |
+|--------------------------------------|
+| HIDDEN AFTER PLAYBACK ERRORS (1)     |
+| [thumb] Tadhana - Up Dharma Down     |
+|   Failed in 2 parties · Karaoke      |
+|   [Watch on YouTube ↗]  [ Restore ]  |
++--------------------------------------+
+```
+Empty list → "Nothing waiting." under its heading. Rows stack single-column at every width (max-w-2xl centred at 1280). Reject: see S5-D5.
+
+### Decisions (slice 5)
+
+**Answered 2026-12-14 by the owner:** S5-D1 **I research + verify** · S5-D3 **Require title + artist** · S5-D5 **Inline confirm on Reject** · S5-D4 **Keep 20**. S5-D2 settled by fact (import at server start).
+
+
+- **S5-D1 Who sources the video IDs.** (a) I research songs + find karaoke video URLs by web search, `catalog:verify` gates every id by oEmbed, you spot-play ~10 on the TV after deploy (recommended: brief :1813 asks for research; no ID enters without a real URL + oEmbed 200); (b) you hand me a list of songs/links.
+- ~~S5-D2 How the seed reaches prod~~: settled by fact (plan-critic): a loose script can't run in the runtime image, so import is bundled and runs at server start (Approach 4).
+- **S5-D3 Approving a suggestion.** (a) Admin must fill title + artist (prefilled from the guest's suggestion / YouTube title) and the version joins that song or creates it (recommended: a version with no song never shows in search, `songbook.ts` joins on songs); (b) approve as-is, songless versions allowed (invisible until edited by SQL).
+- **S5-D5 Reject confirm.** Reject is permanent (the video can't be suggested again: `contribute()` `onConflictDoNothing` on unique `video_id`) and sits beside Approve at 390. (a) Existing inline `Confirm` (`src/components/ui/confirm.tsx`) on Reject (recommended); (b) no confirm + Undo toast; (c) no confirm.
+- **S5-D4 Songbook default list with ~80 songs.** Search returns at most 20 (`songbook.ts` LIMIT 20). (a) Keep: default view = top 20 by `popular_rank`, chips and search reach the rest (recommended: no brief ask for "show all"; each chip holds ≤20 songs except maybe OPM); (b) raise the limit to 50 for chip-filtered views.
+
+### Assumptions (slice 5)
+
+- Mobile scope: Mobile-first (D4) carried; `/admin` uses `min-h-dvh`, safe-area top padding like `src/app/new/page.tsx:11`, 16px inputs, 44px targets, dark only (`DESIGN.md`).
+- Catalog size ~80 (60 floor, cut order allows 50). "Popular" chip = the ~20 songs whose categories include "Popular" (each with a `popularRank`; seed schema enforces both together).
+- The seed's `label` values: "Karaoke", "Karaoke (female key)", "Duet karaoke", etc., taken from the video title, never inventing a key claim.
+- Admin cookie: see Approach 6.
+- `ADMIN_TOKEN` min 32 chars (`openssl rand -hex 32` = 64 in `docs/deploy.md:41`).
+- e2e fixtures (`e2e/queue.spec.ts`) keep inserting their own songs; dev DB may hold the seed too (locators are name-specific).
+- Owner rule: no AI attribution anywhere.
+
+### Done when (slice 5)
+
+- `pnpm catalog:verify` exits 0 on the committed `seed.json`; report committed; vitest seed check (schema rules + every id `ok` in the report).
+- `pnpm typecheck && pnpm lint && pnpm test`: import (fresh DB inserts N songs; second run zero changes; community row with a seed video id untouched; UNAVAILABLE seed version stays UNAVAILABLE after re-import; seed default skipped when a community default exists; one default per song; alias dedupe), admin auth (unset token → 404; wrong token 401; rate limit 429; cookie → session; expired → 401; sign out), approve (creates song / attaches to existing case-insensitively; existing version → no duplicate; title/artist required; non-PENDING → 409; make default when old default UNAVAILABLE), reject, restore (non-UNAVAILABLE → 409) (resets counts; a third room's single failure doesn't re-hide), unapproved never in `searchSongbook`.
+- `pnpm e2e`: admin sign-in → approve a contribution made by a guest's paste → song appears in the guest's Songbook search; restore flow; axe + no overflow at 320 on `/admin`; seeded songbook renders with chips.
+- `pnpm build`; docker smoke: server start imports the seed (`/api/health` 200, import count in log).
+- Manual (verify): shots of every State vs `.shots/before/`.
+
+### Skills (slice 5)
+
+`security-review` (admin auth, timing-safe compare, cookies, CSRF via proxy; required before landing per D5), `database-migrations` + `ecc:postgres-patterns` (0004 indexes, idempotent upsert), `frontend-design:frontend-design` + `DESIGN.md` (admin page in Videoke night), `mobile-native`, `accessibility`, `e2e-testing`. Read `node_modules/next/dist/docs/01-app/` route handlers, cookies, robots, not-found, proxy, instrumentation before coding (AGENTS.md). No `.claude/skills/` in repo.
+
+### Build notes (slice 5)
+
+Handoff `docs/handoffs/slice-5-implementer.md`. Seed: 84 songs, 93 versions (OPM 48, English 36, Tito & Tita 23, Popular 20, Birit 16, Duets 10, Christmas 9); `pnpm catalog:verify` 93 ok / 0 not ok on 2026-12-14. Checks at build: typecheck, lint, 251 vitest, 14 e2e, build. Main-session fix: import no longer aborts when a seed default moves onto a song that already has a default. Seed artist choices to eyeball: Ang Pasko Ay Sumapit = Traditional; Bakit Ngayon Ka Lang = Freestyle feat. Pops Fernandez; Hanggang Ngayon = Ogie Alcasid & Regine Velasquez. Popular rank order is editorial judgement.
+
+Verify 2026-12-14: checker ALL PASS (typecheck, lint, 251 vitest, 14 e2e, build, no drizzle drift, docker smoke health 200 + import log); reviewer (opus) SHIPPABLE incl. D5 security checklist (fix-in-loop: reuse `isUuid`; SOURCES.md rule wording); contract `docs/contracts/slice-5-admin.md` + `scripts/contract/admin.ts` 30/32 → F1 (approve without `label` → 422) and F2 (`POST /api/admin/session` parsed body before the admin-off 404) fixed, rerun 32/32; QA SHIPPABLE; UI critic SHIPPABLE after one fix-in-loop round (songbook meta line wraps and keeps "· N versions" whole, /admin date/id/separators nowrap, all-empty "Suggested" line hidden, approve error marks empty fields, /admin headings jeepney like Songbook; hidden-row separator fixed after the reshoot). Follow-ups `.shots/follow-ups.md` #13–17. Follow-up pass 2026-12-14: #13 (server start deletes all `admin_sessions`, so a rotated token's sessions die; owner signs in again after each deploy) and #15 (test: hidden default drops out of songbook versions, no default → [+] opens the version sheet) done; 252 vitest, 14 e2e, admin contract 31/31 + NA1 green; #14, #16, #17 open.
+
+### You need to do (slice 5)
+
+- [ ] Set `ADMIN_TOKEN` (`openssl rand -hex 32`) in Coolify env.
+- [ ] After deploy: spot-play ~10 seeded songs on the TV (list in `docs/catalog.md`).
+- [ ] Carried: confirm `pg_trgm` allowed on Coolify Postgres; slice 3 real-device smoke; `docs/qa-checklist.md` on real devices.

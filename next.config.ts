@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Rooms and invites are private: never in search results, even if a link leaks.
-        source: "/:prefix(i|p|api|stage.*)/:path*",
+        source: "/:prefix(i|p|api|admin|stage.*)/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];

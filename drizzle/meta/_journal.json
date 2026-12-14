@@ -29,6 +29,13 @@
       "when": 1797110845651,
       "tag": "0003_stage_playback",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797199879499,
+      "tag": "0004_catalog_admin",
+      "breakpoints": true
     }
   ]
 }

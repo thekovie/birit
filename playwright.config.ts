@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3110);
 const OEMBED_PORT = PORT + 1;
+// `??=` writes it back to process.env so e2e/admin.spec.ts signs in with the same token the server got.
+const ADMIN_TOKEN = (process.env.E2E_ADMIN_TOKEN ??= "e2e-admin-token-0123456789abcdef0123456789");
 
 export default defineConfig({
   testDir: "./e2e",
@@ -33,6 +35,7 @@ export default defineConfig({
       NEXT_MANUAL_SIG_HANDLE: "1",
       OEMBED_URL: `http://localhost:${OEMBED_PORT}/oembed`,
       APP_URL: `http://localhost:${PORT}`,
+      ADMIN_TOKEN,
       NEW_ROOMS_PER_HOUR: "1000",
       JOINS_PER_10_MIN: "1000",
       // Cloudflare's published Turnstile test keys: the real widget and server check run, and always pass.

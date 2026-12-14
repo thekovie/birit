@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:up": "docker compose up -d db"
+    "db:up": "docker compose up -d db",
+    "catalog:verify": "node scripts/catalog/verify.ts"
   },
   "packageManager": "pnpm@12.23.0",
   "dependencies": {

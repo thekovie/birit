@@ -6,7 +6,7 @@ Status as of 2026-12-13. The MVP plan is [plans/mvp.md](plans/mvp.md). The brief
 
 - Slices 1 to 3 are landed. Each landed as a PR (#1 to #3) and went through a verify round.
 - Slice 4 (host control center, guest management, PWA, ops, journey test, docs) is built and verified.
-- Slice 5 (seed catalog and moderation) is planned.
+- Slice 5 (seed catalog, import at start, `/admin` moderation) is built; verification pending.
 - The MVP is not yet declared complete. The real-device checks in [qa-checklist.md](qa-checklist.md) are not done.
 
 ## Slices
@@ -17,7 +17,7 @@ Status as of 2026-12-13. The MVP plan is [plans/mvp.md](plans/mvp.md). The brief
 | 2 | Reservations, queue (fair and FIFO), host overrides, songbook search, link metadata | Landed (PR #2) | Verified 2026-12-13. Contract suite 68 of 68. Reviewer, QA, and UI critic SHIPPABLE after one blocker round. |
 | 3 | Stage: pairing, player, playback state machine, commands and acks, progression, failures, idle, transition, break, error screens | Landed (PR #3) | Verified 2026-12-13. Contract suite 59 of 59. Slice 2 suite still 68 of 68. Build checks: 165 vitest, 7 e2e. |
 | 4 | Host control center, guest management, PWA, Docker and CI, journey test, security, accessibility, docs | Verified | Build checks: 214 vitest, 12 e2e. |
-| 5 | Seed catalog of 60 to 100 songs, import script, contribution moderation | Planned | None yet. |
+| 5 | Seed catalog of 60 to 100 songs, import at server start, contribution moderation on `/admin` | Built | Not yet verified. |
 
 ### Slice 1 build notes
 
@@ -29,7 +29,7 @@ Status as of 2026-12-13. The MVP plan is [plans/mvp.md](plans/mvp.md). The brief
 ### Slice 2 build notes
 
 - Built: reservations with fair and FIFO order, host Play next, Move up and down, Defer singer, Reset to rotation, and a queue mode switch.
-- Built: songbook search (trigram match on title, artist, and aliases), "Reserved tonight", a version picker, and a songbook that is empty until slice 5.
+- Built: songbook search (trigram match on title, artist, and aliases), "Reserved tonight", a version picker, and a songbook that starts empty until the seed catalog is imported (slice 5).
 - Built: link check with plain-words errors, duplicate warning with "Reserve anyway", and an opt-in contribution that stays unpublished.
 - Built: a phoneless singer added by the host.
 - A migration needs pg_trgm. See the QA checklist.

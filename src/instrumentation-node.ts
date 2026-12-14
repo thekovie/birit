@@ -1,6 +1,8 @@
 import { getEnv } from "./env";
 import { log } from "./lib/logger";
+import { importCatalog } from "./server/catalog/import";
 import { getDb, migrateDb } from "./server/db/client";
+import { adminSessions } from "./server/db/schema";
 import { CLEANUP_INTERVAL_MS, deleteExpiredRooms } from "./server/maintenance/cleanup";
 import { hub } from "./server/realtime/hub";
 import { isDraining, startDraining } from "./server/shutdown";
@@ -11,10 +13,21 @@ import { SWEEP_INTERVAL_MS, sweepSafely } from "./server/playback/sweeper";
 try {
   getEnv();
   await migrateDb(getDb());
+  // Rotating ADMIN_TOKEN means a restart; ending every admin session here keeps an old token's sessions from outliving it.
+  await getDb().delete(adminSessions);
   log.info("birit started", { migrations: "applied" });
 } catch (error) {
   log.error("birit could not start", { error });
   process.exit(1);
+}
+
+// A failed import must never keep the app down: the songbook just stays as it was.
+if (getEnv().CATALOG_IMPORT === "on") {
+  try {
+    log.info("catalog imported", { ...(await importCatalog(getDb())) });
+  } catch (error) {
+    log.error("catalog import failed", { error });
+  }
 }
 
 async function cleanup(): Promise<void> {

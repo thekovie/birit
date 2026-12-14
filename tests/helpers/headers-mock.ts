@@ -5,6 +5,7 @@ export async function cookies() {
   return {
     get: (name: string) => (state.jar.has(name) ? { name, value: state.jar.get(name)! } : undefined),
     set: (name: string, value: string) => void state.jar.set(name, value),
+    delete: (name: string) => void state.jar.delete(name),
   };
 }
 
