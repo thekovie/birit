@@ -41,7 +41,7 @@ export function ConnectionPill({ online, stream }: { online: boolean; stream: St
   return (
     <div role="status" aria-live="polite" className="flex justify-center">
       {shown ? (
-        <p data-connection={shown} className={cn("inline-flex max-w-full items-center gap-2 rounded-2xl px-3.5 py-1.5 text-sm leading-snug shadow-card", shown === "back" ? "bg-ok-wash text-ok" : "bg-jeepney text-on-jeepney")}>
+        <p data-connection={shown} className={cn("inline-flex max-w-full items-center gap-2 rounded-md px-3.5 py-1.5 text-sm leading-snug", shown === "back" ? "bg-ok-wash text-ok" : "bg-warn-wash text-warn")}>
           <Icon className={cn("size-4 shrink-0", shown === "reconnecting" && "motion-safe:animate-spin")} aria-hidden />
           <span>{connectionMessage(shown)}</span>
         </p>

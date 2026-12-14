@@ -34,10 +34,10 @@ export function RecoverForm({ roomId }: { roomId: string }) {
     <form onSubmit={submit} className="grid gap-3">
       <div className="grid gap-1.5">
         <Label htmlFor="recovery-code">Recovery code</Label>
-        <Input id="recovery-code" value={code} onChange={(e) => setCode(e.target.value)} required autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go" placeholder="XXXX-XXXX" className="led tracking-widest uppercase" />
+        <Input id="recovery-code" value={code} onChange={(e) => setCode(e.target.value)} required autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go" placeholder="XXXX-XXXX" className="tabular tracking-widest uppercase" />
       </div>
       {error ? (
-        <p role="alert" className="rounded-lg bg-bad-wash px-3 py-2 text-sm text-bad">
+        <p role="alert" className="rounded-md bg-bad-wash px-3 py-2 text-sm text-bad">
           {error}
         </p>
       ) : null}

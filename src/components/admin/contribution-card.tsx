@@ -21,7 +21,7 @@ export function ContributionCard({ item }: { item: PendingItem }) {
   const base = `/api/admin/contributions/${item.id}`;
 
   return (
-    <li className="grid gap-3 rounded-xl bg-panel px-4 py-4">
+    <li className="grid gap-3 rounded-md bg-surface px-4 py-4">
       <div className="flex items-start gap-3">
         <Thumb src={item.thumbnailUrl} />
         <div className="min-w-0 flex-1">
@@ -32,7 +32,7 @@ export function ContributionCard({ item }: { item: PendingItem }) {
               </>
             )}
           </p>
-          <p className="text-sm break-words text-ink-soft">
+          <p className="text-sm break-words text-fg-muted">
             {item.channel ? `${item.channel} ` : ""}
             <span className="whitespace-nowrap">
               {item.channel ? "· " : ""}suggested {item.createdAt}
@@ -41,7 +41,7 @@ export function ContributionCard({ item }: { item: PendingItem }) {
         </div>
       </div>
       {item.suggestedTitle || item.suggestedArtist || item.suggestedVersion ? (
-        <p className="text-sm break-words text-ink-soft">
+        <p className="text-sm break-words text-fg-muted">
           Suggested: {item.suggestedTitle ?? "—"} / {item.suggestedArtist ?? "—"} / {item.suggestedVersion ?? "—"}
         </p>
       ) : null}
@@ -66,7 +66,7 @@ export function ContributionCard({ item }: { item: PendingItem }) {
           <Input id={`${id}-label`} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} placeholder="Karaoke" />
         </div>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} className="size-6 shrink-0 accent-magenta" />
+          <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} className="size-6 shrink-0 accent-primary" />
           Make default version
         </label>
         {error ? (

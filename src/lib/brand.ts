@@ -2,15 +2,19 @@
 export const BRAND = {
   name: "Birit",
   tagline: "Your phone is the songbook. Your TV is the karaoke machine.",
-  description: "Join the party with your phone, line up your songs, and sing. No app to install.",
+  description: "Turn any TV into a karaoke night. Guests join from their phones, line up songs, and take turns fairly. No app to install.",
   locale: "en_PH",
 } as const;
 
 /** Hex twins of the design tokens (src/app/globals.css), for places CSS variables cannot reach (icons, manifest, theme-color). */
 export const BRAND_HEX = {
-  night: "#0e1024",
-  magenta: "#d4207f",
-  magentaSoft: "#ff6fb1",
-  jeepney: "#ffd23f",
-  text: "#f4f1fa",
+  bg: "#141714",
+  bgStage: "#0c0e0c",
+  primary: "#c9f75d",
+  primaryLight: "#496c16",
+  bgLight: "#f5f7f2",
+  fg: "#f5f7f2",
+  fgMuted: "#a1ab9f",
+  lineStrong: "#6b786a",
+  lineStrongLight: "#828c80",
 } as const;

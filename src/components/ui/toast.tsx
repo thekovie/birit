@@ -58,13 +58,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className={cn("pointer-events-auto flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 shadow-card", item.error ? "border-bad bg-bad-wash text-ink" : "border-rule bg-raise text-ink")}
+      className={cn("pointer-events-auto flex min-h-12 items-center gap-3 rounded-md border px-4 py-2 shadow-toast", item.error ? "border-bad bg-bad-wash text-fg" : "border-line bg-elevated text-fg")}
     >
       <p className="min-w-0 flex-1 break-words">{item.text}</p>
       {item.undo ? (
         <button
           type="button"
-          className="min-h-11 shrink-0 cursor-pointer rounded-full px-3 font-semibold text-magenta-ink"
+          className="min-h-11 shrink-0 cursor-pointer rounded-md px-3 font-semibold text-accent-ink"
           onClick={() => {
             item.undo?.();
             setToast(null);

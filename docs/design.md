@@ -36,11 +36,7 @@ The plan says the name, tagline, and domain are set in one config file, `src/lib
 
 ## Look
 
-The look is called **Videoke night**. The owner chose it on 2026-12-13 (decision D3) over "Parol" and "Sari-sari signage".
-
-The reason given in the plan: it ties to the videoke machine the product replaces, and it gives strong contrast on TVs.
-
-The full system is in [DESIGN.md](../DESIGN.md): colour tokens, type, shape and motion, and the mark.
+Since 2026-12-14 the look is **Electric Lime**: warm-green neutrals in light, dark and an always-dark stage, one lime moment per screen, Manrope and Geist, and a lifted-dot mark. It replaced "Videoke night" (chosen 2026-12-13). The full system is in [DESIGN.md](../DESIGN.md).
 
 ## Code and data model
 

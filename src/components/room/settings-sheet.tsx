@@ -22,8 +22,8 @@ function Switch({ label, checked, disabled, onChange }: { label: string; checked
       className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 py-1 text-left font-semibold disabled:opacity-45"
     >
       {label}
-      <span aria-hidden className={cn("relative h-7 w-12 shrink-0 rounded-full border-[1.5px] transition-colors", checked ? "border-magenta bg-magenta" : "border-input bg-night")}>
-        <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full transition-transform", checked ? "translate-x-5 bg-on-magenta" : "bg-ink-soft")} />
+      <span aria-hidden className={cn("relative h-7 w-12 shrink-0 rounded-full border-[1.5px] transition-colors", checked ? "border-primary bg-primary" : "border-line-strong bg-bg")}>
+        <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full transition-transform", checked ? "translate-x-5 bg-on-primary" : "bg-fg-muted")} />
       </span>
     </button>
   );
@@ -55,7 +55,7 @@ export function SettingsSheet({ open, onOpenChange, snapshot, mutate }: { open: 
   }
   const order = (value: "fair" | "fifo", label: string) => (
     <label className="flex min-h-11 cursor-pointer items-center gap-2">
-      <input type="radio" name="turn-order" checked={queueMode === value} disabled={busy} onChange={() => void save("/queue/mode", { mode: value })} className="size-5 accent-magenta" />
+      <input type="radio" name="turn-order" checked={queueMode === value} disabled={busy} onChange={() => void save("/queue/mode", { mode: value })} className="size-5 accent-primary" />
       {label}
     </label>
   );
@@ -71,7 +71,7 @@ export function SettingsSheet({ open, onOpenChange, snapshot, mutate }: { open: 
       <DrawerContent>
         <SheetHeader>Party settings</SheetHeader>
         <DrawerDescription className="sr-only">Changes save as you make them.</DrawerDescription>
-        <div className="mt-3 grid divide-y divide-rule">
+        <div className="mt-3 grid divide-y divide-line">
           <Switch label="Taking song requests" checked={reservationsOpen} disabled={busy} onChange={(next) => void save("/settings", { reservationsOpen: next })} />
           <Switch label="Lock room (no new guests)" checked={room.status === "LOCKED"} disabled={busy} onChange={(next) => void save(next ? "/lock" : "/unlock")} />
           <Switch label="Ask me before guests join" checked={guestApproval} disabled={busy} onChange={(next) => void save("/settings", { guestApproval: next })} />
@@ -84,7 +84,7 @@ export function SettingsSheet({ open, onOpenChange, snapshot, mutate }: { open: 
               value={maxPending}
               disabled={busy}
               onChange={(e) => void save("/settings", { maxPending: Number(e.target.value) })}
-              className="min-h-11 rounded-xl border-[1.5px] border-input bg-night px-3 text-base"
+              className="min-h-11 rounded-md border-[1.5px] border-line-strong bg-bg px-3 text-base"
             >
               {Array.from({ length: MAX_SONGS }, (_, i) => i + 1).map((n) => (
                 <option key={n} value={n}>

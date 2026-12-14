@@ -53,22 +53,22 @@ export function CreateForm({ siteKey }: { siteKey?: string }) {
       </div>
       <div className="grid gap-1.5">
         <Label htmlFor="room-name">
-          Party name <span className="font-normal text-ink-soft">(optional)</span>
+          Party name <span className="font-normal text-fg-muted">(optional)</span>
         </Label>
         <Input id="room-name" value={roomName} onChange={(e) => setRoomName(e.target.value)} maxLength={NAME_MAX} enterKeyHint="done" placeholder={hostName.trim() ? `${hostName.trim()}’s Party` : "Joy’s Party"} />
       </div>
-      <details className="group rounded-lg border border-rule bg-panel">
+      <details className="group rounded-md border border-line bg-surface">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold [&::-webkit-details-marker]:hidden">
           Advanced settings
           <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <div className="grid gap-4 border-t border-rule px-4 py-4">
+        <div className="grid gap-4 border-t border-line px-4 py-4">
           <label className="flex min-h-11 items-center justify-between gap-3">
             <span>
               <span className="block font-semibold">Fair rotation</span>
-              <span className="block text-sm text-ink-soft">Everyone gets a turn before anyone sings twice.</span>
+              <span className="block text-sm text-fg-muted">Everyone gets a turn before anyone sings twice.</span>
             </span>
-            <input type="checkbox" checked={fair} onChange={(e) => setFair(e.target.checked)} className="size-6 shrink-0 accent-magenta" />
+            <input type="checkbox" checked={fair} onChange={(e) => setFair(e.target.checked)} className="size-6 shrink-0 accent-primary" />
           </label>
           <div className="grid gap-1.5">
             <Label htmlFor="max-pending">Max reservations per person</Label>
@@ -77,15 +77,15 @@ export function CreateForm({ siteKey }: { siteKey?: string }) {
           <label className="flex min-h-11 items-center justify-between gap-3">
             <span>
               <span className="block font-semibold">Approve guests</span>
-              <span className="block text-sm text-ink-soft">You let each person in before they can see the party.</span>
+              <span className="block text-sm text-fg-muted">You let each person in before they can see the party.</span>
             </span>
-            <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} className="size-6 shrink-0 accent-magenta" />
+            <input type="checkbox" checked={approval} onChange={(e) => setApproval(e.target.checked)} className="size-6 shrink-0 accent-primary" />
           </label>
         </div>
       </details>
       <div ref={box} />
       {error ? (
-        <p role="alert" className="rounded-lg bg-bad-wash px-3 py-2 text-sm text-bad">
+        <p role="alert" className="rounded-md bg-bad-wash px-3 py-2 text-sm text-bad">
           {error}
         </p>
       ) : null}

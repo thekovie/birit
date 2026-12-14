@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { axeClean, expectNoOverflow } from "./support/a11y";
 import { createParty, joinParty, newPhone, readRecoveryCode } from "./support/helpers";
+import { stubTurnstile } from "./support/turnstile-stub";
 
 test("host creates a party, guests join, identity survives reload and recovery", async ({ page, browser }) => {
   const { roomId, code } = await createParty(page, "Ate Joy", "Birthday ni Lola");
@@ -64,6 +65,7 @@ test("pages are accessible and fit a 320px phone", async ({ page, browser }) => 
   await expectNoOverflow(page, "landing");
   await axeClean(page, "landing");
 
+  await stubTurnstile(page.context());
   await page.goto("/new");
   await page.locator("summary").click();
   await expectNoOverflow(page, "create");

@@ -10,6 +10,7 @@ import type { Mutate } from "@/hooks/use-room";
 import type { StageLink } from "@/lib/playback";
 import { useStoredRecoveryCode } from "@/lib/recovery";
 import { RecoveryCodeField } from "./recovery-card";
+import { ThemeControl } from "./theme-control";
 
 type HostMenu = { stage?: StageLink; onStage: () => void; onSettings: () => void; mutate: Mutate };
 
@@ -43,7 +44,7 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
   };
   return (
     <>
-      <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/10">
+      <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-fg/10">
         <Menu className="size-6" aria-hidden />
       </button>
       <Drawer
@@ -58,11 +59,11 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
           <div className="flex items-start justify-between gap-3">
             <div>
               <DrawerTitle className="text-2xl">Menu</DrawerTitle>
-              <DrawerDescription className="mt-0.5 text-sm text-ink-soft">
+              <DrawerDescription className="mt-0.5 text-sm text-fg-muted">
                 You are {name} ({role === "HOST" ? "host" : "guest"}).
               </DrawerDescription>
             </div>
-            <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/10">
+            <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-fg/10">
               <X className="size-5" aria-hidden />
             </DrawerClose>
           </div>
@@ -84,17 +85,18 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
               {confirming === "disconnect" && linked ? (
                 <Confirm label="Disconnect the stage?" body="The TV stops playing. You can connect it again with a new code." action="Disconnect" busy={busy} onKeep={() => setConfirming(null)} onConfirm={() => void run("/stage/disconnect")} />
               ) : null}
-              <button type="button" onClick={leaveFor(host.onSettings)} className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-between rounded-xl border-[1.5px] border-input bg-panel px-4 font-semibold hover:bg-raise">
+              <button type="button" onClick={leaveFor(host.onSettings)} className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-between rounded-md border-[1.5px] border-line-strong bg-surface px-4 font-semibold hover:bg-elevated">
                 Party settings
-                <ChevronRight className="size-5 text-ink-soft" aria-hidden />
+                <ChevronRight className="size-5 text-fg-muted" aria-hidden />
               </button>
             </>
           ) : null}
           <h3 className="mt-4 text-lg">{isHost ? "Host recovery code — keep it private" : "Your recovery code"}</h3>
-          <p className="mb-2 text-sm text-ink-soft">Lost this phone or cleared its data? Enter this code on the invite page to get your seat back.</p>
-          {code ? <RecoveryCodeField code={code} /> : <p className="text-sm text-ink-soft">This phone doesn’t have your code saved. If you wrote it down, that code still works.</p>}
+          <p className="mb-2 text-sm text-fg-muted">Lost this phone or cleared its data? Enter this code on the invite page to get your seat back.</p>
+          {code ? <RecoveryCodeField code={code} /> : <p className="text-sm text-fg-muted">This phone doesn’t have your code saved. If you wrote it down, that code still works.</p>}
+          <ThemeControl />
           {host ? (
-            <div className="mt-6 grid gap-2 border-t border-rule pt-4">
+            <div className="mt-6 grid gap-2 border-t border-line pt-4">
               {confirming === "end" ? (
                 <Confirm
                   label="End the party?"

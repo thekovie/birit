@@ -24,7 +24,7 @@ export function CodeForm() {
     <form onSubmit={submit} className="grid gap-3" noValidate>
       <div className="grid gap-1.5">
         <Label htmlFor="party-code">Party code</Label>
-        <Input id="party-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go" placeholder="ABC123" aria-invalid={error ? true : undefined} aria-describedby={error ? "party-code-error" : undefined} className="led tracking-widest uppercase" />
+        <Input id="party-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoCorrect="off" spellCheck={false} autoComplete="off" enterKeyHint="go" placeholder="ABC123" aria-invalid={error ? true : undefined} aria-describedby={error ? "party-code-error" : undefined} className="tabular tracking-widest uppercase" />
         {error ? (
           <p id="party-code-error" role="alert" className="text-sm text-bad">
             {error}
