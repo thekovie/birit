@@ -10,6 +10,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://birit@localhost:5434/birit_test",
       APP_URL: "http://localhost:3000",
+      ADMIN_TOKEN: "test-admin-token-0123456789abcdef0123",
       NEW_ROOMS_PER_HOUR: "1000",
       JOINS_PER_10_MIN: "1000",
     },

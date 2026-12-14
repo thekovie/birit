@@ -32,13 +32,14 @@ Address: **https://birit.thekovie.com**. Repo: **github.com/thekovie/birit** (Co
 | `DATABASE_URL` | yes | The internal URL from step 1.4. |
 | `APP_URL` | yes | `https://birit.thekovie.com`. Exactly this, no trailing slash: invite links, QR codes and the security check on every request use it. |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | no | Cloudflare's bot check on "Start a party". Leave both empty to skip it. To turn it on, create a Turnstile widget for `birit.thekovie.com` (managed mode) in the Cloudflare dashboard and paste both keys. |
+| `ADMIN_TOKEN` | no | A long random password (32+ characters) that unlocks `/admin`, where you approve song suggestions and restore hidden videos. Make one with `openssl rand -hex 32`. Leave empty and `/admin` doesn't exist. |
+| `CATALOG_IMPORT` | no (on) | `off` skips adding the bundled songs at start. |
 | `ROOM_IDLE_HOURS` | no (24) | A party with no activity for this many hours ends. |
 | `DELETE_AFTER_DAYS` | no (7) | An ended party's data is deleted this many days later. |
 | `NEW_ROOMS_PER_HOUR` | no (20) | Parties one address may start per hour. |
 | `JOINS_PER_10_MIN` | no (60) | Joins one address may make per party per 10 minutes. A whole party shares the venue Wi-Fi's address, so don't lower this much. |
 
-Later slices add two more. You don't need them yet:
-- `ADMIN_TOKEN` (slice 5): a long random password that unlocks the songbook moderation page. Make one with `openssl rand -hex 32`.
+One more is planned, and you don't need it yet:
 - `YOUTUBE_API_KEY` (optional): adds song length and an "is this playable" check. The app works without it.
 
 5. Health check: the image has one built in (`GET /api/health`: 200 when the database answers, 503 when it doesn't). You can point Coolify's health check at the same path.
@@ -47,7 +48,7 @@ Later slices add two more. You don't need them yet:
 
 ### What happens when it starts
 
-The database tables are created or updated automatically, then the server starts, then a cleanup job removes expired parties every hour. If a setting is wrong or the database can't be reached, the container stops with an error in its log that names the problem. Coolify only shows "unhealthy", so read the container log.
+The database tables are created or updated automatically, the bundled songbook is added (songs and videos already there are refreshed, nothing is removed; the log says how many were added), then the server starts, then a cleanup job removes expired parties every hour. If a setting is wrong or the database can't be reached, the container stops with an error in its log that names the problem. Coolify only shows "unhealthy", so read the container log.
 
 ## 3. First real test
 

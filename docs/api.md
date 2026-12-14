@@ -419,6 +419,33 @@ Check a pasted YouTube link before reserving.
   - `inCatalog` is true when the video is already a songbook version or a pending contribution.
 - Errors: 422 with a `LINK_*` code and a plain sentence for non-YouTube links, playlist-only links, Shorts, malformed links, and invalid ids.
 
+## Admin
+
+Song moderation behind `ADMIN_TOKEN`. Without the variable every route here (and the `/admin` page) answers `404`. The session is the cookie `birit_admin` (HttpOnly, 8 hours, stored hashed). These routes take no `Idempotency-Key`; a repeat answers `409`. Non-GET requests need the same-origin check like every other API route.
+
+### POST /api/admin/session
+
+Sign in. Body `{ "token": "..." }`. Response 200 `{"data":{"signedIn":true}}` and the cookie. Errors: 401 `BAD_TOKEN`, 429 `RATE_LIMITED` (5 tries a minute per address, 50 for everyone).
+
+### DELETE /api/admin/session
+
+Sign out: removes the session and the cookie. Response 200.
+
+### POST /api/admin/contributions/[id]/approve
+
+Publish a guest's suggestion. Body `{ "title", "artist", "label"?, "makeDefault"? }`. A missing or blank label becomes "Karaoke". Title and artist are required (422 `INVALID`: "Add a title and an artist."). The song is found by title and artist ignoring case, or created. The version becomes the song's default when it has no published default, or when `makeDefault` is true. A video that is already a version is not added twice; the suggestion is still closed.
+
+- Response: 200 `{"data":{"created":true}}` (`false` when the video was already in the catalog).
+- Errors: 401 `UNAUTHORIZED`, 404 `NOT_FOUND`, 409 `ALREADY_REVIEWED`.
+
+### POST /api/admin/contributions/[id]/reject
+
+Reject a pending suggestion. The video can't be suggested again. Errors: 401, 404, 409 `ALREADY_REVIEWED`.
+
+### POST /api/admin/versions/[id]/restore
+
+Put a hidden (`UNAVAILABLE`) video back on the songbook and reset its failure history. Errors: 401, 404, 409 `NOT_UNAVAILABLE`.
+
 ## Stage pairing and the stage screen
 
 ### POST /api/rooms/[id]/stage/pairing

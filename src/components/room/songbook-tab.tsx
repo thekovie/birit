@@ -11,12 +11,12 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import type { Mutate } from "@/hooks/use-room";
 import { api } from "@/lib/api-client";
+import { CATEGORIES } from "@/lib/categories";
 import type { RoomSnapshot } from "@/lib/snapshot";
 import { cn } from "@/lib/utils";
 import type { ReservedTonight, SongbookSong } from "@/server/reservations/songbook";
 
 const SEARCH_DEBOUNCE_MS = 250;
-const CATEGORIES = ["Popular", "OPM", "English", "Birit", "Duets", "Tito & Tita", "Christmas"];
 
 interface Songbook {
   songs: SongbookSong[];
@@ -137,8 +137,8 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
                   <Thumb src={s.versions[0].thumbnailUrl} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 wrap-anywhere font-semibold">{s.title}</span>
-                    <span className="block truncate text-sm text-ink-soft">
-                      {s.artist} · {s.versions.length} {s.versions.length === 1 ? "version" : "versions"}
+                    <span className="block text-sm wrap-anywhere text-ink-soft">
+                      {s.artist} <span className="whitespace-nowrap">· {s.versions.length} {s.versions.length === 1 ? "version" : "versions"}</span>
                     </span>
                   </span>
                 </button>

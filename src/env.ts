@@ -21,6 +21,10 @@ const schema = z.object({
   /** Cloudflare Turnstile on room creation. Both unset: no check. */
   TURNSTILE_SITE_KEY: optional,
   TURNSTILE_SECRET_KEY: optional,
+  /** Sign-in secret for /admin. Unset: the admin page and API do not exist (404). */
+  ADMIN_TOKEN: z.string().trim().min(32, "must be at least 32 characters (openssl rand -hex 32)").optional(),
+  /** `off` skips importing the bundled song catalog at start. */
+  CATALOG_IMPORT: z.enum(["on", "off"]).default("on"),
 });
 
 export type Env = z.infer<typeof schema>;

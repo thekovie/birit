@@ -176,13 +176,17 @@ export const reservations = pgTable(
   ],
 );
 
-export const songs = pgTable("songs", {
-  id: id(),
-  title: text("title").notNull(),
-  artist: text("artist").notNull(),
-  categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
-  popularRank: integer("popular_rank"),
-});
+export const songs = pgTable(
+  "songs",
+  {
+    id: id(),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    categories: text("categories").array().notNull().default(sql`'{}'::text[]`),
+    popularRank: integer("popular_rank"),
+  },
+  (t) => [uniqueIndex("songs_title_artist_uq").on(sql`lower(${t.title})`, sql`lower(${t.artist})`)],
+);
 
 export const songAliases = pgTable(
   "song_aliases",
@@ -193,7 +197,7 @@ export const songAliases = pgTable(
       .references(() => songs.id, { onDelete: "cascade" }),
     alias: text("alias").notNull(),
   },
-  (t) => [index("song_aliases_song_idx").on(t.songId)],
+  (t) => [index("song_aliases_song_idx").on(t.songId), uniqueIndex("song_aliases_song_alias_uq").on(t.songId, sql`lower(${t.alias})`)],
 );
 
 /** One YouTube video that can be sung; a song may have several. */
@@ -214,6 +218,7 @@ export const karaokeVersions = pgTable(
   (t) => [
     uniqueIndex("karaoke_versions_video_uq").on(t.videoId),
     index("karaoke_versions_song_idx").on(t.songId),
+    uniqueIndex("karaoke_versions_default_uq").on(t.songId).where(sql`is_default`),
     check("karaoke_versions_status_ck", inList("status", VERSION_STATUSES)),
   ],
 );
@@ -242,11 +247,18 @@ export const catalogContributions = pgTable(
     suggestedTitle: text("suggested_title"),
     suggestedArtist: text("suggested_artist"),
     suggestedVersion: text("suggested_version"),
-    status: text("status").notNull().default("PENDING"),
+    status: text("status", { enum: APPROVALS }).notNull().default("PENDING"),
     createdAt: createdAt(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("catalog_contributions_video_uq").on(t.videoId)],
+  (t) => [uniqueIndex("catalog_contributions_video_uq").on(t.videoId), check("catalog_contributions_status_ck", inList("status", APPROVALS))],
 );
+
+/** Admin sign-ins: only the hash of the cookie token is stored, like participant credentials. */
+export const adminSessions = pgTable("admin_sessions", {
+  hash: text("hash").primaryKey(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 /**
  * The desired state of a room's player, one row per room (created on first use). The stage reconciles to it; every

@@ -11,5 +11,5 @@ export function testDb(): Db {
 
 /** Room tables hang off rooms with ON DELETE CASCADE; the catalog and metadata tables belong to no room. */
 export async function resetDb(db: Db = testDb()): Promise<void> {
-  await db.execute(sql`TRUNCATE rooms, songs, karaoke_versions, video_metadata_cache, catalog_contributions CASCADE`);
+  await db.execute(sql`TRUNCATE rooms, songs, karaoke_versions, video_metadata_cache, catalog_contributions, admin_sessions CASCADE`);
 }
