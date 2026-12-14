@@ -2,7 +2,7 @@
 
 ## Slice 1: link previews and the Electric Lime identity
 
-Status: landed (PR pending)
+Status: landed (PR #8)
 
 ### The ask (verbatim)
 

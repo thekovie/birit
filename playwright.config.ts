@@ -38,9 +38,11 @@ export default defineConfig({
       ADMIN_TOKEN,
       NEW_ROOMS_PER_HOUR: "1000",
       JOINS_PER_10_MIN: "1000",
-      // Cloudflare's published Turnstile test keys: the real widget and server check run, and always pass.
+      // Turnstile test keys with the bot check fully wired, but the widget (e2e/support/turnstile-stub.ts) and siteverify are
+      // local stubs: live Cloudflare calls made party creation flaky.
       TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
       TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
+      TURNSTILE_SITEVERIFY_URL: `http://localhost:${OEMBED_PORT}/siteverify`,
       DATABASE_URL: process.env.DATABASE_URL ?? "postgres://birit@localhost:5434/birit",
     },
   },

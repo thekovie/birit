@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { stubTurnstile } from "./support/turnstile-stub";
 
 test.use({ serviceWorkers: "allow" });
 
 test("the service worker registers, and /sw.js is always revalidated", async ({ page, request }) => {
+  await stubTurnstile(page.context());
   await page.goto("/new");
   const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
   expect(new URL(scope).pathname).toBe("/");
