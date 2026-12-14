@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 import { ErrorCard, Notice, QrScreen, TransitionScreen } from "./stage-screens";
 import { useStagePlayer } from "./use-stage-player";
 
+const SKIP_CONFIRM_MS = 2000;
+
 const songs = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
 
 function Bar({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -33,7 +35,9 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
   const [started, setStarted] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const mount = useRef<HTMLDivElement>(null);
-  const { show, needsTap, problem, countdown, errorCard, tap } = useStagePlayer({ snapshot, post, started, mount });
+  const [skipHint, setSkipHint] = useState(false);
+  const latest = useRef(snapshot);
+  const { show, needsTap, problem, countdown, errorCard, configError, tap } = useStagePlayer({ snapshot, post, started, mount });
 
   useEffect(() => {
     if (!started) return;
@@ -48,6 +52,55 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
       void lock?.release();
     };
   }, [started]);
+
+  useEffect(() => {
+    latest.current = snapshot;
+  });
+
+  // Keyboard fallback for the host's phone: Space pause/resume, R restart, N (twice) skip, F fullscreen. Listens on the
+  // document, never over the player; the iframe swallows keys once focused, so focus is taken back when it steals it.
+  useEffect(() => {
+    if (!started) return;
+    let skipAt = 0;
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
+    const send = (kind: "pause" | "resume" | "restart" | "skip") => {
+      const pb = latest.current?.playback;
+      if (pb?.reservationId) void post("command", { kind, reservationId: pb.reservationId }).catch(() => {});
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "f") {
+        void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+        return;
+      }
+      const state = latest.current?.playback.state;
+      if (state !== "PLAYING" && state !== "PAUSED") return;
+      if (key === " ") send(state === "PLAYING" ? "pause" : "resume");
+      else if (key === "r") send("restart");
+      else if (key === "n") {
+        if (Date.now() - skipAt < SKIP_CONFIRM_MS) {
+          skipAt = 0;
+          clearTimeout(hintTimer);
+          setSkipHint(false);
+          send("skip");
+        } else {
+          skipAt = Date.now();
+          setSkipHint(true);
+          hintTimer = setTimeout(() => setSkipHint(false), SKIP_CONFIRM_MS);
+        }
+      } else return;
+      e.preventDefault();
+    };
+    const reclaim = () => setTimeout(() => document.activeElement?.tagName === "IFRAME" && window.focus(), 0);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("blur", reclaim);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", reclaim);
+      clearTimeout(hintTimer);
+    };
+  }, [started, post]);
 
   function begin() {
     void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -81,7 +134,7 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
   }
 
   const { playback, current, next, queueCount } = snapshot;
-  const playing = !errorCard && (playback.state === "LOADING" || playback.state === "PLAYING" || playback.state === "PAUSED");
+  const playing = !errorCard && !configError && (playback.state === "LOADING" || playback.state === "PLAYING" || playback.state === "PAUSED");
   const label = playback.state === "PAUSED" ? "⏸ Paused" : playback.state === "LOADING" || !show ? "Loading…" : "";
   const pill = problem ? "Reconnecting to YouTube…" : stream === "reconnecting" ? "Reconnecting…" : null;
 
@@ -115,6 +168,8 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
           <div className="absolute inset-0 bg-bg">
             {errorCard ? (
               <ErrorCard name={errorCard} />
+            ) : configError ? (
+              <Notice title="Hang on" body="Getting the stage ready. The host is on it." />
             ) : playback.state === "CALLED" ? (
               <TransitionScreen snapshot={snapshot} countdown={countdown} />
             ) : playback.state === "BREAK" ? (
@@ -133,6 +188,11 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
           </span>
           <span className="shrink-0 tabular text-fg-muted">{songs(queueCount)} remaining</span>
         </Bar>
+      ) : null}
+      {skipHint ? (
+        <p role="status" className="fixed right-[3vh] top-[calc(clamp(2.5rem,4.4vh,5rem)+2vh)] rounded-md bg-primary px-[3vh] py-[1vh] text-stage-sm text-on-primary">
+          Press N again to skip
+        </p>
       ) : null}
       {pill ? (
         <p role="status" className="fixed inset-x-0 bottom-[2vh] mx-auto w-fit rounded-md bg-primary px-[3vh] py-[1vh] text-stage-sm text-on-primary">

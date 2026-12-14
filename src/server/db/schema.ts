@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, check, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, check, index, integer, jsonb, pgTable, real, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { PLAYBACK_STATES, STAGE_STATES } from "../../lib/playback";
 import { DEFAULT_SETTINGS, type RoomSettings } from "../../lib/settings";
 
@@ -286,9 +286,14 @@ export const playback = pgTable(
     leaseExpiresAt: timestamp("lease_expires_at", { withTimezone: true }),
     stageState: text("stage_state", { enum: STAGE_STATES }),
     breakPending: boolean("break_pending").notNull().default(false),
+    /** Room-wide player volume (0-100) and mute; the stage reconciles to them like it does to `state`. */
+    volume: smallint("volume").notNull().default(100),
+    muted: boolean("muted").notNull().default(false),
+    /** The stage's player has been stalled for a moment (reported after 1.5 s). */
+    buffering: boolean("buffering").notNull().default(false),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  () => [check("playback_state_ck", inList("state", PLAYBACK_STATES)), check("playback_stage_state_ck", sql`stage_state IS NULL OR ${inList("stage_state", STAGE_STATES)}`)],
+  () => [check("playback_volume_ck", sql`volume BETWEEN 0 AND 100`), check("playback_state_ck", inList("state", PLAYBACK_STATES)), check("playback_stage_state_ck", sql`stage_state IS NULL OR ${inList("stage_state", STAGE_STATES)}`)],
 );
 
 /** A 6-digit stage pairing code, stored hashed. One row per room: a new code replaces the old. */

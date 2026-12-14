@@ -53,13 +53,14 @@ export async function joinParty(page: Page, code: string, name: string) {
 }
 
 /** Host pairs a fresh 1280x720 stage and taps Start. */
-export async function connectStage(host: Page, browser: Browser) {
+export async function connectStage(host: Page, browser: Browser, options: { holdPlayer?: boolean } = {}) {
   await host.getByRole("button", { name: "Connect a stage" }).click();
   const code = host.getByTestId("pairing-code").locator("[aria-hidden]");
   await expect(code).toHaveText(/^\d{3} \d{3}$/, WAIT);
   const digits = (await code.textContent())!.replace(" ", "");
   const stage = await newPhone(browser, { viewport: { width: 1280, height: 720 } });
   await stubYouTube(stage.context);
+  if (options.holdPlayer) await stage.context.addInitScript("window.__ytHold = true");
   await stage.page.goto("/stage");
   await stage.page.getByLabel(/code from the host/).fill(digits);
   await stage.page.getByRole("button", { name: "Connect", exact: true }).click();

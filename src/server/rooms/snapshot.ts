@@ -9,7 +9,7 @@ import { karaokeVersions, participants, reservations, rooms } from "@/server/db/
 import { notFound } from "@/server/errors";
 import { readPlayback } from "@/server/playback/snapshot";
 import { hub } from "@/server/realtime/hub";
-import { hostReason, singerReason, type FailureCode } from "@/lib/playback";
+import { hostReason, singerReason, type FailureCode, type PlaybackSnapshot } from "@/lib/playback";
 
 /** For songs needing a new video: the other published versions of the same song, by version id. */
 async function loadAlternatives(db: Db, versionIds: string[]): Promise<Map<string, SnapshotAltVersion[]>> {
@@ -114,9 +114,18 @@ export async function getSnapshot(db: Db, actor: Actor): Promise<RoomSnapshot> {
     queue,
     mine: queue.filter((r) => r.isMine),
     serverNow: Date.now(),
-    playback: waiting ? null : played.playback,
+    playback: waiting ? null : isHost ? played.playback : guestPlayback(played.playback),
     ...(isHost ? { stageState: played.stageState } : {}),
   };
+}
+
+/** Guests see the player's state and buffering, not the host's command or volume. */
+function guestPlayback(pb: PlaybackSnapshot): PlaybackSnapshot {
+  const copy = { ...pb };
+  delete copy.commandKind;
+  delete copy.volume;
+  delete copy.muted;
+  return copy;
 }
 
 /** What the stage screen may see (and only what it draws): the party, the player's state, who is singing and who is next. */

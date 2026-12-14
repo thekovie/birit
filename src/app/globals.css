@@ -199,6 +199,38 @@ body:has(.stage-theme) {
 }
 
 @layer components {
+  /* Range styled like the read-only progress bar: 6px track, fill to --fill, inside the input's 44px hit area. */
+  .bar-range {
+    appearance: none;
+    background: transparent;
+    --fill-color: var(--primary);
+  }
+  .bar-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--fill-color) var(--fill, 0%), color-mix(in srgb, var(--fg) 15%, transparent) var(--fill, 0%));
+  }
+  .bar-range::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: linear-gradient(to right, var(--fill-color) var(--fill, 0%), color-mix(in srgb, var(--fg) 15%, transparent) var(--fill, 0%));
+  }
+  .bar-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border-radius: 9999px;
+    background: var(--fill-color);
+    border: none;
+  }
+  .bar-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: var(--fill-color);
+    border: none;
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }

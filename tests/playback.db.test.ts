@@ -10,6 +10,11 @@ import { POST as skipRoute } from "@/app/api/rooms/[id]/playback/skip/route";
 import { POST as restartRoute } from "@/app/api/rooms/[id]/playback/restart/route";
 import { POST as pauseRoute } from "@/app/api/rooms/[id]/playback/pause/route";
 import { POST as resumeRoute } from "@/app/api/rooms/[id]/playback/resume/route";
+import { POST as seekRoute } from "@/app/api/rooms/[id]/playback/seek/route";
+import { POST as volumeRoute } from "@/app/api/rooms/[id]/playback/volume/route";
+import { POST as muteRoute } from "@/app/api/rooms/[id]/playback/mute/route";
+import { POST as unmuteRoute } from "@/app/api/rooms/[id]/playback/unmute/route";
+import { POST as stageCommandRoute } from "@/app/api/rooms/[id]/stage/command/route";
 import { POST as breakRoute } from "@/app/api/rooms/[id]/playback/break/route";
 import { POST as resumeBreakRoute } from "@/app/api/rooms/[id]/playback/resume-break/route";
 import { POST as reportRoute } from "@/app/api/rooms/[id]/stage/report/route";
@@ -198,8 +203,7 @@ describe("host commands", () => {
     const { runNo } = await p.play();
     expect((await p.command(restartRoute, a)).data.applied).toBe(true);
     const restarted = await p.pb();
-    expect([restarted.runNo, restarted.state, restarted.positionS]).toEqual([runNo + 1, "LOADING", 0]);
-    expect((await p.command(pauseRoute, a)).data.applied).toBe(false);
+    expect([restarted.runNo, restarted.state, restarted.positionS, restarted.reservationId]).toEqual([runNo + 1, "PLAYING", 0, a]);
     await p.report({ kind: "playing", runNo: runNo + 1, positionS: 0 });
     expect((await p.command(pauseRoute, a)).data.applied).toBe(true);
     const paused = await p.pb();
@@ -319,15 +323,34 @@ describe("failures", () => {
     expect((await snap(p.miguel, p.roomId)).data.queue.find((q) => q.id === a)!.failureReason).toBe("The video wouldn't load.");
   });
 
-  it("flags a stage configuration problem (153) for the host only", async () => {
+  it("holds the queue on a stage configuration problem (153): no failure, no next song, and a later playing clears it", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const b = await p.reserve(p.kovie, 2);
+    const { runNo } = await p.pb();
+    await p.report({ kind: "loading", runNo });
+    expect((await p.report({ kind: "error", runNo, code: 153 })).data.applied).toBe(true);
+    const s = await p.state();
+    expect([(await p.status(a)).status, (await p.status(b)).status, s.stageState, s.playback!.reservationId]).toEqual(["CALLED", "PENDING", "config_error", a]);
+    await p.report({ kind: "playing", runNo, positionS: 0 });
+    expect((await p.state()).stageState).toBe("ok");
+  });
+
+  it("records the availability with each failure code", async () => {
+    const seen: Record<string, string> = {};
+    for (const [code, availability] of [[2, "UNAVAILABLE"], [100, "UNAVAILABLE"], [101, "RESTRICTED"], [150, "RESTRICTED"]] as const) {
+      const p = await party();
+      const a = await p.reserve(p.miguel, 1);
+      await p.report({ kind: "error", runNo: (await p.pb()).runNo, code });
+      seen[code] = ((await p.status(a)).failure as { availability: string }).availability;
+      expect(seen[code]).toBe(availability);
+    }
     const p = await party();
     const a = await p.reserve(p.miguel, 1);
     const { runNo } = await p.pb();
-    await p.report({ kind: "error", runNo, code: 153 });
-    expect((await p.status(a)).status).toBe("NEEDS_REPLACEMENT");
-    const s = await p.state();
-    expect([s.stageState, s.queue.find((q) => q.id === a)!.failure]).toEqual(["config_error", { code: 153, reason: "Stage configuration problem" }]);
-    expect((await snap(p.miguel, p.roomId)).data.queue.find((q) => q.id === a)!.failureReason).toBe("The video wouldn't load.");
+    await p.report({ kind: "error", runNo, code: 5 });
+    await p.report({ kind: "error", runNo: runNo + 1, code: 5 });
+    expect(((await p.status(a)).failure as { availability: string }).availability).toBe("TEMPORARY_ERROR");
   });
 
   it("counts a catalog failure once per room and marks the version unavailable after two rooms", async () => {
@@ -453,5 +476,153 @@ describe("snapshots", () => {
     expect((await p.miguel.call(stageSnapshotRoute, { method: "GET", params: p.id, key: null })).status).toBe(404);
     const [row] = await db().select().from(playback);
     expect(row.runNo).toBe(1);
+  });
+});
+
+describe("yt controls: restart in place, seek, volume, mute", () => {
+  const ackOf = (p: Awaited<ReturnType<typeof party>>, commandId: string | null) => p.stage.call(ackRoute, { params: p.id, body: { commandId } });
+
+  it.each(["PLAYING", "PAUSED"])("restarts a song that is %s on the same reservation, playing from 0:00, queue untouched", async (from) => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const b = await p.reserve(p.kovie, 2);
+    const { runNo } = await p.play();
+    await p.report({ kind: "paused", runNo, positionS: 40 }).then(() => (from === "PLAYING" ? p.report({ kind: "playing", runNo, positionS: 40 }) : null));
+    expect((await p.pb()).state).toBe(from);
+    expect((await p.command(restartRoute, a)).data.applied).toBe(true);
+    const now = await p.pb();
+    expect([now.state, now.runNo, now.positionS, now.reservationId, now.commandKind]).toEqual(["PLAYING", runNo + 1, 0, a, "restart"]);
+    expect((await p.status(b)).status).toBe("PENDING");
+    expect((await p.report({ kind: "ended", runNo, positionS: 200 })).data.stale).toBe(true);
+    expect((await p.pb()).reservationId).toBe(a);
+  });
+
+  it("ignores a restart for a song that is no longer current and one-shots only once per unacked command", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const b = await p.reserve(p.kovie, 2);
+    const { runNo } = await p.play();
+    expect((await p.command(restartRoute, a)).data.applied).toBe(true);
+    expect((await p.command(restartRoute, a)).data.applied).toBe(false);
+    expect((await p.command(seekRoute, a)).status).toBe(422);
+    expect((await p.host.call<{ applied: boolean }>(seekRoute, { params: p.id, body: { reservationId: a, positionS: 30 } })).data.applied).toBe(false);
+    await ackOf(p, (await p.pb()).commandId);
+    expect((await p.host.call<{ applied: boolean }>(seekRoute, { params: p.id, body: { reservationId: a, positionS: 30 } })).data.applied).toBe(true);
+    // A dead stage doesn't lock the host out for good.
+    await db().update(playback).set({ commandAt: new Date(Date.now() - 5000) }).where(eq(playback.roomId, p.roomId));
+    expect((await p.command(restartRoute, a)).data.applied).toBe(true);
+    await p.report({ kind: "ended", runNo: runNo + 2, positionS: 200 });
+    expect((await p.pb()).reservationId).toBe(b);
+    expect((await p.command(restartRoute, a)).data.applied).toBe(false);
+  });
+
+  it("seeks within the song, keeping its state, and clamps to the duration", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    await p.play();
+    const seek = (positionS: number) => p.host.call<{ applied: boolean }>(seekRoute, { params: p.id, body: { reservationId: a, positionS } });
+    expect((await seek(9999)).data.applied).toBe(true);
+    const now = await p.pb();
+    expect([now.state, now.positionS, now.commandKind]).toEqual(["PLAYING", 199, "seek"]);
+    expect((await p.miguel.call(seekRoute, { params: p.id, body: { reservationId: a, positionS: 5 } })).status).toBe(403);
+    expect((await p.stage.call(seekRoute, { params: p.id, body: { reservationId: a, positionS: 5 } })).status).toBe(404);
+  });
+
+  it("sets volume and mute for the host only, shows them to the host and stage but not guests", async () => {
+    const p = await party();
+    await p.reserve(p.miguel, 1);
+    expect((await p.host.call(volumeRoute, { params: p.id, body: { level: 40 } })).status).toBe(200);
+    expect((await p.host.call(muteRoute, { params: p.id })).status).toBe(200);
+    let pb = await p.pb();
+    expect([pb.volume, pb.muted]).toEqual([40, true]);
+    await p.host.call(volumeRoute, { params: p.id, body: { level: 70 } });
+    pb = await p.pb();
+    expect([pb.volume, pb.muted]).toEqual([70, false]);
+    await p.host.call(muteRoute, { params: p.id });
+    await p.host.call(unmuteRoute, { params: p.id });
+    expect((await p.pb()).muted).toBe(false);
+    expect((await p.host.call(volumeRoute, { params: p.id, body: { level: 101 } })).status).toBe(422);
+    for (const [route, body] of [[volumeRoute, { level: 10 }], [muteRoute, {}], [unmuteRoute, {}]] as const) {
+      expect((await p.miguel.call(route, { params: p.id, body })).status).toBe(403);
+      expect((await p.stage.call(route, { params: p.id, body })).status).toBe(404);
+    }
+    const guest = (await snap(p.miguel, p.roomId)).data.playback!;
+    expect([guest.volume, guest.muted, guest.commandKind, guest.buffering]).toEqual([undefined, undefined, undefined, false]);
+    const staged = (await p.stage.call<StageSnapshot>(stageSnapshotRoute, { method: "GET", params: p.id, key: null })).data.playback;
+    expect([staged.volume, staged.muted]).toEqual([70, false]);
+  });
+
+  it("reports buffering after a stall, and playing, paused or the end clear it", async () => {
+    const p = await party();
+    await p.reserve(p.miguel, 1);
+    const { runNo } = await p.play();
+    await p.report({ kind: "buffering", runNo });
+    expect((await snap(p.miguel, p.roomId)).data.playback!.buffering).toBe(true);
+    await p.report({ kind: "playing", runNo, positionS: 3 });
+    expect((await p.pb()).buffering).toBe(false);
+  });
+
+  it("a host pause or seek during a stall clears buffering, so phones show Paused", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const { runNo } = await p.play();
+    await p.report({ kind: "buffering", runNo });
+    await p.command(pauseRoute, a);
+    expect((await p.pb()).buffering).toBe(false);
+  });
+
+  it("adopts a pause the host did not ask for, but not one sent before the stage saw a newer command", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const { runNo } = await p.play();
+    await p.report({ kind: "paused", runNo, positionS: 20 });
+    expect((await p.pb()).state).toBe("PAUSED");
+    await p.report({ kind: "playing", runNo, positionS: 20 });
+    await p.command(pauseRoute, a);
+    await p.command(resumeRoute, a);
+    expect((await p.report({ kind: "paused", runNo, positionS: 25 })).data.applied).toBe(false);
+    expect((await p.pb()).state).toBe("PLAYING");
+  });
+
+  it("lets the lease-holding stage send the four emergency commands, nobody else", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    await p.play();
+    const send = (who: Browser, kind: string, rid = a) => who.call<{ applied: boolean }>(stageCommandRoute, { params: p.id, body: { kind, reservationId: rid } });
+    expect((await send(p.miguel, "pause")).status).toBe(404);
+    expect((await send(p.host, "pause")).status).toBe(404);
+    expect((await send(p.stage, "seek")).status).toBe(422);
+    expect((await send(p.stage, "pause")).data.applied).toBe(true);
+    expect((await p.pb()).state).toBe("PAUSED");
+    expect((await send(p.stage, "resume")).data.applied).toBe(true);
+    expect((await send(p.stage, "restart")).data.applied).toBe(true);
+    // A replaced stage (another screen took the lease) is refused.
+    const { stage: other } = await pairStage(p.host, p.roomId, { start: true });
+    expect((await send(p.stage, "pause")).status).toBe(403);
+    expect((await send(other, "skip")).data.applied).toBe(true);
+    expect((await p.status(a)).status).toBe("SKIPPED");
+  });
+
+  it("starts over at idle when the queue empties and advances once for a duplicate ended", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const b = await p.reserve(p.kovie, 2);
+    const { runNo } = await p.play();
+    await p.report({ kind: "ended", runNo, positionS: 200 });
+    expect((await p.report({ kind: "ended", runNo, positionS: 200 })).data.stale).toBe(true);
+    expect([(await p.status(a)).status, (await p.pb()).reservationId]).toEqual(["COMPLETED", b]);
+  });
+
+  it("a replaced video keeps the song's place in line", async () => {
+    const p = await party();
+    const a = await p.reserve(p.miguel, 1);
+    const b = await p.reserve(p.kovie, 2);
+    const before = await p.status(a);
+    await p.report({ kind: "error", runNo: (await p.pb()).runNo, code: 100 });
+    expect((await p.miguel.call(replaceRoute, { params: { ...p.id, rid: a }, body: { videoId: vid(9) } })).status).toBe(200);
+    const after = await p.status(a);
+    expect([after.createdSeq, after.round]).toEqual([before.createdSeq, before.round]);
+    expect([(await p.status(a)).status, (await p.status(b)).status, (await p.pb()).reservationId]).toEqual(["PENDING", "CALLED", b]);
+    expect((await p.state()).queue.find((q) => q.id === a)!.position).toBe(1);
   });
 });

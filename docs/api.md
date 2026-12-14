@@ -139,6 +139,11 @@ Slice column: the plan slice that introduced the route. Routes marked slice 4 ar
 | GET | `/api/rooms/[id]/stage/events` | Stage | 3 |
 | POST | `/api/rooms/[id]/playback/skip` | Host | 3 |
 | POST | `/api/rooms/[id]/playback/restart` | Host | 3 |
+| POST | `/api/rooms/[id]/playback/seek` | Host | yt-1 |
+| POST | `/api/rooms/[id]/playback/volume` | Host | yt-1 |
+| POST | `/api/rooms/[id]/playback/mute` | Host | yt-1 |
+| POST | `/api/rooms/[id]/playback/unmute` | Host | yt-1 |
+| POST | `/api/rooms/[id]/stage/command` | Stage (lease holder) | yt-1 |
 | POST | `/api/rooms/[id]/playback/pause` | Host | 3 |
 | POST | `/api/rooms/[id]/playback/resume` | Host | 3 |
 | POST | `/api/rooms/[id]/playback/break` | Host | 3 |
@@ -554,7 +559,11 @@ All five take a body with `reservationId` (UUID) except `break` and `resume-brea
 | Route | Body | Applies when | Effect | Event |
 |---|---|---|---|---|
 | `POST .../playback/skip` | `reservationId` | Song is called, loading, playing, or paused | Song is skipped. Next song is called. | `playback.command` with `kind: "skip"` |
-| `POST .../playback/restart` | `reservationId` | Playing or paused | Song restarts from zero as a new run. | `playback.command`, `kind: "restart"` |
+| `POST .../playback/restart` | `reservationId` | Playing or paused | State becomes playing, run number +1, position 0, same song. The stage seeks to 0:00 on the same player (no reload). Returns `applied:false` while an earlier restart or seek is unacknowledged for under 3 s. | `playback.command`, `kind: "restart"` |
+| `POST .../playback/seek` | `reservationId`, `positionS` (0-100000) | Playing or paused | Jumps to `positionS`, clamped to `[0, durationS-1]`; play/pause unchanged. Same unacknowledged-command refusal as restart. | `playback.command`, `kind: "seek"` |
+| `POST .../playback/volume` | `level` (integer 0-100) | Any time | Sets the room's player volume; a level above 0 also unmutes. No command id and no ack. | `playback.volume` |
+| `POST .../playback/mute`, `.../unmute` | none | Any time | Sets or clears mute. No command id and no ack. | `playback.volume` |
+| `POST .../stage/command` | `kind` (`pause`, `resume`, `restart`, `skip`), `reservationId` | Same states as the host route of that name | The stage screen's keyboard fallback. Only the stage that holds the lease; a replaced or lapsed stage gets `applied:false` or 403. | `playback.command` |
 | `POST .../playback/pause` | `reservationId` | Playing | Pauses. The song stays the current song. | `playback.command`, `kind: "pause"` |
 | `POST .../playback/resume` | `reservationId` | Paused | Resumes from the same position. | `playback.command`, `kind: "resume"` |
 | `POST .../playback/break` | none | Any time | When idle, goes on break now. When a song is on, goes on break after it ends. | `playback.break` |

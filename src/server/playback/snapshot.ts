@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
-import type { PlaybackSnapshot, StageState } from "@/lib/playback";
+import type { CommandKind, PlaybackSnapshot, StageState } from "@/lib/playback";
 import type { Db } from "@/server/db/client";
 import { participants, playback } from "@/server/db/schema";
 
@@ -26,6 +26,10 @@ export async function readPlayback(db: Db, roomId: string): Promise<{ playback: 
       ackedCommandId: pb?.ackedCommandId ?? null,
       breakPending: pb?.breakPending ?? false,
       stage: link,
+      buffering: pb?.buffering ?? false,
+      commandKind: (pb?.commandKind as CommandKind | null | undefined) ?? null,
+      volume: pb?.volume ?? 100,
+      muted: pb?.muted ?? false,
     },
   };
 }

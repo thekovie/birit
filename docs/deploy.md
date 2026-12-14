@@ -58,6 +58,15 @@ Do this on the laptop you'll connect to the TV. It's the one thing local testing
 2. A karaoke video should load and play with sound. If you see "Video unavailable" or error 153, tell the agent: it's a referrer setting.
 3. On your phone, open `https://birit.thekovie.com`, start a party, and scan the invite QR with a second phone. Both should show up under People within a second or two.
 
+### Error 153 checklist
+
+Error 153 means YouTube could not verify where the player is embedded. Check all of these on the deployed domain:
+
+- `APP_URL` is exactly the https origin the TV loads (scheme and host, no path). A mismatch with the page's origin causes 153.
+- The `/stage` response carries `Referrer-Policy: strict-origin-when-cross-origin` (set in `next.config.ts`); a proxy must not strip or tighten it.
+- The `/stage` CSP allows `frame-src https://www.youtube.com`.
+- While 153 shows, the stage holds the current song and calls no further songs; fix the setting, reload the stage, or Skip.
+
 ## Live updates behind Coolify's proxy
 
 Coolify routes traffic through Traefik, and Birit's live updates (Server-Sent Events) work through it without extra settings. Streams reconnect on their own after a redeploy.

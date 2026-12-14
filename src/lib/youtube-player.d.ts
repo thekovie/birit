@@ -9,6 +9,12 @@ interface YtPlayer {
   playVideo(): void;
   pauseVideo(): void;
   stopVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  setVolume(level: number): void;
+  getVolume(): number;
+  mute(): void;
+  unMute(): void;
+  isMuted(): boolean;
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
