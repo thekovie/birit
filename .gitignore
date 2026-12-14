@@ -1,0 +1,21 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment (the template is tracked)
+.env
+.env.*
+!.env.example
+
+.DS_Store
+playwright-report/
+test-results/
+.shots/
+.handoffs/
+.playwright-cli/
+docs/handoffs/
+AGENTS.md

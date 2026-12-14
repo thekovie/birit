@@ -1,0 +1,1574 @@
+[
+  {
+    "title": "214",
+    "artist": "Rivermaya",
+    "aliases": [
+      "two one four",
+      "214 am i real"
+    ],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "cpC1kl8kWM0",
+        "label": "Karaoke",
+        "channel": "Just Sing It",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "My Way",
+    "artist": "Frank Sinatra",
+    "aliases": [
+      "my way sinatra"
+    ],
+    "categories": [
+      "English",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 1,
+    "versions": [
+      {
+        "videoId": "TFoXx8WmOZE",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      },
+      {
+        "videoId": "7k2fLzNdJ5A",
+        "label": "Instrumental karaoke",
+        "channel": "Karaoke Instrumental",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Dadalhin",
+    "artist": "Regine Velasquez",
+    "aliases": [
+      "dadalhin kita"
+    ],
+    "categories": [
+      "OPM",
+      "Birit",
+      "Popular"
+    ],
+    "popularRank": 2,
+    "versions": [
+      {
+        "videoId": "tM3kKI5fDns",
+        "label": "Karaoke",
+        "channel": "SingKC",
+        "isDefault": true
+      },
+      {
+        "videoId": "G4r7QqVTPSw",
+        "label": "Karaoke (alternate)",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Basang-Basa Sa Ulan",
+    "artist": "Aegis",
+    "aliases": [
+      "basang basa sa ulan",
+      "basang basa"
+    ],
+    "categories": [
+      "OPM",
+      "Birit",
+      "Popular"
+    ],
+    "popularRank": 3,
+    "versions": [
+      {
+        "videoId": "IALA1iqLpvU",
+        "label": "Karaoke",
+        "channel": "Alpha Records",
+        "isDefault": true
+      },
+      {
+        "videoId": "_IsSaM9s8_A",
+        "label": "HD karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Kung Ako Na Lang Sana",
+    "artist": "Bituin Escalante",
+    "aliases": [
+      "kung ako nalang sana"
+    ],
+    "categories": [
+      "OPM",
+      "Birit",
+      "Popular"
+    ],
+    "popularRank": 4,
+    "versions": [
+      {
+        "videoId": "jDOU0oH8wk4",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      },
+      {
+        "videoId": "hEpMgwCVT7U",
+        "label": "Karaoke (alternate)",
+        "channel": "PHM KARAOKE",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Hawak Kamay",
+    "artist": "Yeng Constantino",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Popular"
+    ],
+    "popularRank": 5,
+    "versions": [
+      {
+        "videoId": "ERofQQEboU8",
+        "label": "Karaoke",
+        "channel": "Mega Karaoke Songs",
+        "isDefault": true
+      },
+      {
+        "videoId": "Zxj4Z5y0Yx8",
+        "label": "Karaoke (alternate)",
+        "channel": "Star Music Karaoke",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Torete",
+    "artist": "Moonstar88",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Popular"
+    ],
+    "popularRank": 6,
+    "versions": [
+      {
+        "videoId": "8JojJF4rmO4",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      },
+      {
+        "videoId": "77DJgo3orFQ",
+        "label": "HD karaoke",
+        "channel": "Global KaraokeyTV",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Narda",
+    "artist": "Kamikazee",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Popular"
+    ],
+    "popularRank": 7,
+    "versions": [
+      {
+        "videoId": "_Ifzw_sLNJw",
+        "label": "Karaoke",
+        "channel": "Just Sing It",
+        "isDefault": true
+      },
+      {
+        "videoId": "X5uiP4tVpWU",
+        "label": "Karaoke (alternate)",
+        "channel": "SingKC",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Ngayon at Kailanman",
+    "artist": "Basil Valdez",
+    "aliases": [
+      "ngayon at kailan man",
+      "ngayon"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 8,
+    "versions": [
+      {
+        "videoId": "1fv44ho6UxU",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      },
+      {
+        "videoId": "vCGSzH-F7Tw",
+        "label": "Karaoke (alternate)",
+        "channel": "TopHits Karaoke",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Tuwing Umuulan at Kapiling Ka",
+    "artist": "Basil Valdez",
+    "aliases": [
+      "tuwing umuulan",
+      "kapiling ka"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 9,
+    "versions": [
+      {
+        "videoId": "bG84APFp_l4",
+        "label": "Karaoke",
+        "channel": "One OPM Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Be My Lady",
+    "artist": "Martin Nievera",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 10,
+    "versions": [
+      {
+        "videoId": "0iyNzGKIT1E",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      },
+      {
+        "videoId": "r2FUQ1Bgb58",
+        "label": "Karaoke (alternate)",
+        "channel": "One OPM Karaoke",
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "title": "Iniibig Kita",
+    "artist": "Roel Cortez",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 11,
+    "versions": [
+      {
+        "videoId": "DlgKp4LNNFg",
+        "label": "Karaoke",
+        "channel": "Global KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Anak",
+    "artist": "Freddie Aguilar",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 12,
+    "versions": [
+      {
+        "videoId": "rfLbpr1mFZU",
+        "label": "Karaoke",
+        "channel": "Just Sing It",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Bohemian Rhapsody",
+    "artist": "Queen",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Popular"
+    ],
+    "popularRank": 13,
+    "versions": [
+      {
+        "videoId": "yvEcMrstp80",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "I Will Always Love You",
+    "artist": "Whitney Houston",
+    "aliases": [
+      "iwaly"
+    ],
+    "categories": [
+      "English",
+      "Birit",
+      "Popular"
+    ],
+    "popularRank": 14,
+    "versions": [
+      {
+        "videoId": "6BXivcr9uvE",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Take Me Home, Country Roads",
+    "artist": "John Denver",
+    "aliases": [
+      "country roads",
+      "take me home country roads"
+    ],
+    "categories": [
+      "English",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 15,
+    "versions": [
+      {
+        "videoId": "NzLTH93B620",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Christmas in Our Hearts",
+    "artist": "Jose Mari Chan",
+    "aliases": [
+      "christmas in our heart"
+    ],
+    "categories": [
+      "OPM",
+      "Christmas",
+      "Popular"
+    ],
+    "popularRank": 16,
+    "versions": [
+      {
+        "videoId": "tTMoRhJ1BWw",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Ang Pasko Ay Sumapit",
+    "artist": "Traditional",
+    "aliases": [
+      "pasko ay sumapit",
+      "ang pasko ay sumapit na"
+    ],
+    "categories": [
+      "OPM",
+      "Christmas",
+      "Popular"
+    ],
+    "popularRank": 17,
+    "versions": [
+      {
+        "videoId": "jb54CTV69TY",
+        "label": "Karaoke",
+        "channel": "PHM KARAOKE",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Pare Ko",
+    "artist": "Eraserheads",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Popular"
+    ],
+    "popularRank": 18,
+    "versions": [
+      {
+        "videoId": "Zy1rjdnjGg8",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Hanggang Ngayon",
+    "artist": "Ogie Alcasid & Regine Velasquez",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Duets",
+      "Tito & Tita",
+      "Popular"
+    ],
+    "popularRank": 19,
+    "versions": [
+      {
+        "videoId": "NA6SMVuNWrQ",
+        "label": "Duet karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Halik",
+    "artist": "Aegis",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Birit",
+      "Popular"
+    ],
+    "popularRank": 20,
+    "versions": [
+      {
+        "videoId": "kLx5LD2GNDM",
+        "label": "Karaoke",
+        "channel": "Alpha Records",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Luha",
+    "artist": "Aegis",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "fbk5bwNCIng",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Sinta",
+    "artist": "Aegis",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "N--G7Y5zgAI",
+        "label": "Karaoke",
+        "channel": "Max Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Hanggang",
+    "artist": "Wency Cornejo",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "1xqy6eNhz_8",
+        "label": "Karaoke",
+        "channel": "KaraOcraze",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Pagdating ng Panahon",
+    "artist": "Aiza Seguerra",
+    "aliases": [
+      "pagdating ng panahon"
+    ],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "eFeJJmvwK2o",
+        "label": "Karaoke",
+        "channel": "KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Migraine",
+    "artist": "Moonstar88",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "MZgYLmU4afk",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Magbalik",
+    "artist": "Callalily",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "ESRZJIBCajY",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Bakit Pa Ba",
+    "artist": "Jay-R",
+    "aliases": [
+      "bakit paba"
+    ],
+    "categories": [
+      "OPM",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "YKl-XKLk4Mk",
+        "label": "Karaoke",
+        "channel": "Universal Records Philippines",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Ikaw Lamang",
+    "artist": "Silent Sanctuary",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "9m259jYJClU",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Tadhana",
+    "artist": "Up Dharma Down",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "oZSoSS_inxA",
+        "label": "Karaoke",
+        "channel": "SingKC",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Kahit Maputi Na Ang Buhok Ko",
+    "artist": "Rey Valera",
+    "aliases": [
+      "kahit maputi na ang buhok ko"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "uH13AYEOKcs",
+        "label": "Karaoke",
+        "channel": "KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Maging Sino Ka Man",
+    "artist": "Rey Valera",
+    "aliases": [
+      "maging sino ka man"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "EIe03DLVvcU",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Ang Huling El Bimbo",
+    "artist": "Eraserheads",
+    "aliases": [
+      "huling el bimbo",
+      "el bimbo"
+    ],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "zfZgPEJx1aM",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Sana Maulit Muli",
+    "artist": "Gary Valenciano",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "Ax8OmxksNgA",
+        "label": "Karaoke",
+        "channel": "My All Time Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Bituing Walang Ningning",
+    "artist": "Sharon Cuneta",
+    "aliases": [
+      "bituin walang ningning",
+      "balutin mo ako"
+    ],
+    "categories": [
+      "OPM",
+      "Birit",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "lDc1L-_MZQ0",
+        "label": "Karaoke",
+        "channel": "Just Sing It",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Macho Gwapito",
+    "artist": "Rico J. Puno",
+    "aliases": [
+      "macho guapito"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "gOmiPplVli4",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Mundo",
+    "artist": "IV of Spades",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "kk102qMlEmQ",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Pano",
+    "artist": "Zack Tabudlo",
+    "aliases": [
+      "paano"
+    ],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "uUgN9c0bpO0",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Buwan",
+    "artist": "Juan Karlos",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "WxrozsMFjlU",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Bakit Ngayon Ka Lang",
+    "artist": "Freestyle feat. Pops Fernandez",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "nRix9cS1C0w",
+        "label": "Duet karaoke",
+        "channel": "Global KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Kathang Isip",
+    "artist": "Ben&Ben",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "axqtXN-K3Qk",
+        "label": "Karaoke",
+        "channel": "One OPM Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Paraluman",
+    "artist": "Adie",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "fbBGooW0_fU",
+        "label": "Karaoke",
+        "channel": "O/C Records",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Mahika",
+    "artist": "Adie & Janine Berdin",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "WI8n-GasC7w",
+        "label": "Duet karaoke",
+        "channel": "Global KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Forevermore",
+    "artist": "Side A",
+    "aliases": [
+      "forever more"
+    ],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "ZG4W4sqMS_U",
+        "label": "Karaoke",
+        "channel": "GoldenKeys Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Alapaap",
+    "artist": "Eraserheads",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "nci9aK4fboU",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Ligaya",
+    "artist": "Eraserheads",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "T3kHPoflZAw",
+        "label": "Karaoke",
+        "channel": "One OPM Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Kisapmata",
+    "artist": "Rivermaya",
+    "aliases": [],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "0gynytPYNrg",
+        "label": "Karaoke",
+        "channel": "PlayLyrics Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Kung 'Di Rin Lang Ikaw",
+    "artist": "December Avenue feat. Moira Dela Torre",
+    "aliases": [
+      "kung di rin lang ikaw",
+      "kung hindi rin lang ikaw"
+    ],
+    "categories": [
+      "OPM",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "dYwUYo5RL5s",
+        "label": "Duet karaoke",
+        "channel": "Global KaraokeyTV",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Wag Na Wag Mong Sasabihin",
+    "artist": "Kitchie Nadal",
+    "aliases": [
+      "huwag na huwag mong sasabihin"
+    ],
+    "categories": [
+      "OPM"
+    ],
+    "versions": [
+      {
+        "videoId": "bgvUTnfZav4",
+        "label": "Karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Kailan",
+    "artist": "Smokey Mountain",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "7QVBqmgDEgY",
+        "label": "Karaoke",
+        "channel": "TopHits Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Pangarap Ko Ang Ibigin Ka",
+    "artist": "Regine Velasquez",
+    "aliases": [],
+    "categories": [
+      "OPM",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "ENox0-dvveg",
+        "label": "Karaoke",
+        "channel": "Sing King",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Pasko Na Sinta Ko",
+    "artist": "Gary Valenciano",
+    "aliases": [
+      "pasko na sinta ko"
+    ],
+    "categories": [
+      "OPM",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "eOuVhFyc0Ck",
+        "label": "Karaoke",
+        "channel": "MyKaraoke Channel",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Total Eclipse of the Heart",
+    "artist": "Bonnie Tyler",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "pnJRZU4oAi8",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Hotel California",
+    "artist": "Eagles",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "GtShBO2HRYc",
+        "label": "Karaoke",
+        "channel": "Aura Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Sweet Caroline",
+    "artist": "Neil Diamond",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "4Vgstvv3u1M",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Yesterday Once More",
+    "artist": "Carpenters",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "9ZxuMTDqt90",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Always",
+    "artist": "Bon Jovi",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "fRE1Ji6Sd_M",
+        "label": "Karaoke",
+        "channel": "MrEntertainerKaraoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "I Don't Want to Miss a Thing",
+    "artist": "Aerosmith",
+    "aliases": [
+      "i dont want to miss a thing"
+    ],
+    "categories": [
+      "English",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "UHeqnoBCu6o",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Without You",
+    "artist": "Mariah Carey",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "Z_XhbxDB82U",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "My Heart Will Go On",
+    "artist": "Celine Dion",
+    "aliases": [
+      "titanic"
+    ],
+    "categories": [
+      "English",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "thq-iwtguUc",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "All by Myself",
+    "artist": "Celine Dion",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Birit"
+    ],
+    "versions": [
+      {
+        "videoId": "lHufESqfZXQ",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Lady in Red",
+    "artist": "Chris de Burgh",
+    "aliases": [
+      "the lady in red"
+    ],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "Pu9mkM7I9Hk",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Right Here Waiting",
+    "artist": "Richard Marx",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "zh_kM5DsrJc",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Unchained Melody",
+    "artist": "The Righteous Brothers",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "rTkiubUBu1Y",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Open Arms",
+    "artist": "Journey",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "PDUJBCTuNeI",
+        "label": "Karaoke",
+        "channel": "CAL Good Vibes",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Careless Whisper",
+    "artist": "George Michael",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "nqsjDHGhd3I",
+        "label": "Karaoke",
+        "channel": "Awesome Karaoke Tambayan",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Perfect",
+    "artist": "Ed Sheeran",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "5QBn1B-6cPc",
+        "label": "Karaoke",
+        "channel": "Musisi Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Someone Like You",
+    "artist": "Adele",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "9OCGGaKinQE",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Wind Beneath My Wings",
+    "artist": "Bette Midler",
+    "aliases": [
+      "the wind beneath my wings"
+    ],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "SgM-H6j1apU",
+        "label": "Karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Don't Stop Believin'",
+    "artist": "Journey",
+    "aliases": [
+      "dont stop believing",
+      "dont stop believin"
+    ],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "H9jyacXmVTQ",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Killing Me Softly",
+    "artist": "Roberta Flack",
+    "aliases": [
+      "killing me softly with his song"
+    ],
+    "categories": [
+      "English",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "QmtuXS2M_qQ",
+        "label": "Karaoke",
+        "channel": "MrEntertainerKaraoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Dancing Queen",
+    "artist": "ABBA",
+    "aliases": [],
+    "categories": [
+      "English"
+    ],
+    "versions": [
+      {
+        "videoId": "Tiaby1lXiVU",
+        "label": "Karaoke",
+        "channel": "Musisi Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Endless Love",
+    "artist": "Diana Ross & Lionel Richie",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Duets",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "fXQeVhyhMIE",
+        "label": "Duet karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Shallow",
+    "artist": "Lady Gaga & Bradley Cooper",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "smu-0V7E7wI",
+        "label": "Duet karaoke",
+        "channel": "Mi Balmz Karaoke Tracks",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "A Whole New World",
+    "artist": "Peabo Bryson & Regina Belle",
+    "aliases": [
+      "aladdin"
+    ],
+    "categories": [
+      "English",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "4xFKefZSR-A",
+        "label": "Duet karaoke",
+        "channel": "MrEntertainerKaraoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Islands in the Stream",
+    "artist": "Kenny Rogers & Dolly Parton",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Duets",
+      "Tito & Tita"
+    ],
+    "versions": [
+      {
+        "videoId": "306fj13ywKE",
+        "label": "Duet karaoke",
+        "channel": "Atomic Karaoke... ",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Don't Go Breaking My Heart",
+    "artist": "Elton John & Kiki Dee",
+    "aliases": [
+      "dont go breaking my heart"
+    ],
+    "categories": [
+      "English",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "yO3U9OCqIRM",
+        "label": "Duet karaoke",
+        "channel": "Easy Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Tonight I Celebrate My Love",
+    "artist": "Peabo Bryson & Roberta Flack",
+    "aliases": [
+      "tonight i celebrate my love for you"
+    ],
+    "categories": [
+      "English",
+      "Duets"
+    ],
+    "versions": [
+      {
+        "videoId": "duc8MZB9Dbk",
+        "label": "Duet karaoke",
+        "channel": "PARTY TYME KARAOKE CHANNEL",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Last Christmas",
+    "artist": "Wham!",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "1tLggocEjcA",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "All I Want for Christmas Is You",
+    "artist": "Mariah Carey",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "0K-uCygyHpo",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Feliz Navidad",
+    "artist": "Jose Feliciano",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "C6VkxaOc1iw",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "White Christmas",
+    "artist": "Bing Crosby",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "DtAZufIpeb0",
+        "label": "Karaoke",
+        "channel": "I.v.M. - Rossle Music",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Jingle Bell Rock",
+    "artist": "Bobby Helms",
+    "aliases": [],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "GzX7FgsTL_0",
+        "label": "Karaoke",
+        "channel": "Stingray Karaoke",
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "title": "Rockin' Around the Christmas Tree",
+    "artist": "Brenda Lee",
+    "aliases": [
+      "rocking around the christmas tree"
+    ],
+    "categories": [
+      "English",
+      "Christmas"
+    ],
+    "versions": [
+      {
+        "videoId": "3KgmTWTClDc",
+        "label": "Karaoke",
+        "channel": "Zoom Karaoke Official",
+        "isDefault": true
+      }
+    ]
+  }
+]

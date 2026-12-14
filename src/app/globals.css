@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+/*
+ * Videoke night: a dark karaoke room. Ink-navy walls, a hot magenta spotlight, jeepney-yellow for the one thing
+ * that is happening now, LED-dot numerals for codes and counts. Dark only. Components use these semantic names,
+ * never raw colours. Hex twins for icons and theme-color live in src/lib/brand.ts.
+ */
+:root {
+  color-scheme: dark;
+  --night: oklch(0.17 0.04 270);
+  --panel: oklch(0.225 0.045 272);
+  --raise: oklch(0.275 0.05 274);
+  --ink: oklch(0.96 0.012 300);
+  --ink-soft: oklch(0.8 0.03 290);
+  --rule: oklch(0.34 0.05 274);
+  /* Form-control boundary: at least 3:1 on the panel (WCAG 1.4.11). */
+  --input: oklch(0.62 0.05 285);
+  --magenta: oklch(0.56 0.25 355);
+  --on-magenta: oklch(0.99 0.01 340);
+  --magenta-ink: oklch(0.76 0.17 355);
+  --jeepney: oklch(0.86 0.17 90);
+  --on-jeepney: oklch(0.2 0.04 80);
+  --ok: oklch(0.8 0.17 155);
+  --ok-wash: oklch(0.28 0.06 155);
+  --warn: oklch(0.82 0.15 70);
+  --bad: oklch(0.76 0.16 25);
+  --bad-wash: oklch(0.3 0.08 25);
+  --ring: oklch(0.86 0.17 90);
+  --shadow: 0 1px 1px oklch(0 0 0 / 0.35), 0 10px 24px -10px oklch(0 0 0 / 0.7);
+  --radius: 1rem;
+  --dur-press: 100ms;
+  --dur-quick: 160ms;
+  --dur-base: 240ms;
+  --dur-sheet: 300ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-panel: var(--panel);
+  --color-raise: var(--raise);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-input: var(--input);
+  --color-magenta: var(--magenta);
+  --color-on-magenta: var(--on-magenta);
+  --color-magenta-ink: var(--magenta-ink);
+  --color-jeepney: var(--jeepney);
+  --color-on-jeepney: var(--on-jeepney);
+  --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-hanken), ui-sans-serif, sans-serif;
+  --font-led: var(--font-led), ui-monospace, monospace;
+  /* Stage (TV) type, sized by screen height so one layout reads from 720p to 4K. */
+  --text-stage-sm: clamp(1rem, 2.6vh, 3rem);
+  --text-stage-bar: clamp(1.25rem, 4.4vh, 5rem);
+  --text-stage-bar-lg: clamp(1.5rem, 5.2vh, 6rem);
+  --text-stage-title: clamp(1.5rem, 6vh, 7rem);
+  --text-stage-hero: clamp(2rem, 8vh, 9rem);
+  --text-stage-name: clamp(3rem, 17vh, 20rem);
+  --text-stage-count: clamp(2rem, 6vh, 7rem);
+}
+
+@layer base {
+  * {
+    border-color: var(--rule);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    background: var(--night);
+  }
+  body {
+    background: var(--night);
+    color: var(--ink);
+    font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.5;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    caret-color: var(--magenta-ink);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--magenta) 60%, transparent);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 2.5px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-barlow), var(--font-hanken), sans-serif;
+    font-weight: 700;
+    text-wrap: balance;
+    letter-spacing: 0.005em;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+  button {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  /* LED-dot numerals: codes and counts. Size comes from the text-* class. */
+  .led {
+    font-family: var(--font-led), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+  }
+  /* The stage glow behind the one thing happening now. */
+  /* The stage's playing area: the largest 16:9 box that fits what is left between the bars. */
+  .stage-area {
+    container-type: size;
+  }
+  .player-box {
+    width: min(100cqw, calc(100cqh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+  .player-box iframe {
+    width: 100%;
+    height: 100%;
+  }
+  .spot {
+    background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--magenta) 38%, transparent), transparent 70%), var(--panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

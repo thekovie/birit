@@ -1,0 +1,37 @@
+# Local development and tests. Production runs on Coolify (docs/deploy.md).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: birit
+      # Local/CI only, loopback-bound: no password.
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: birit
+    ports:
+      # Loopback only, on 5434 so it never collides with another local Postgres.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U birit -d birit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The production image against the local database: `docker compose --profile app up --build` (also the CI smoke test).
+  app:
+    build: .
+    profiles: ["app"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://birit@db:5432/birit
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      NEXT_MANUAL_SIG_HANDLE: "1"
+    stop_grace_period: 10s
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  db-data:
