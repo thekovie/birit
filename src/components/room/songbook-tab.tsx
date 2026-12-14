@@ -41,6 +41,20 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
     return () => clearTimeout(timer);
   }, [q]);
 
+  // Coming back to the app re-asks: the catalog can change while the same search sits in the box (a restore, an approve).
+  const [returned, setReturned] = useState(0);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === "visible") setReturned((n) => n + 1);
+    };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
+    };
+  }, []);
+
   const key = `${debounced}|${category}`;
   // Refetch when a song is added so "Reserved tonight" stays current while the tab is open.
   const queueIds = snapshot.queue.map((r) => r.id).join();
@@ -60,7 +74,7 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
     return () => {
       alive = false;
     };
-  }, [roomId, debounced, category, key, toast, queueIds]);
+  }, [roomId, debounced, category, key, toast, queueIds, returned]);
 
   const loading = result?.key !== key || q.trim() !== debounced;
   const data = result?.data;

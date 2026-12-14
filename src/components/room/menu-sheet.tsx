@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
-import { useToast } from "@/components/ui/toast";
+import { errorText } from "@/components/ui/toast";
 import type { Mutate } from "@/hooks/use-room";
 import type { StageLink } from "@/lib/playback";
 import { useStoredRecoveryCode } from "@/lib/recovery";
@@ -15,7 +15,7 @@ type HostMenu = { stage?: StageLink; onStage: () => void; onSettings: () => void
 
 /** Who you are and your recovery code; for the host also the stage, party settings and ending the party. */
 export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: string; role: string; host?: HostMenu }) {
-  const toast = useToast();
+  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState<"disconnect" | "end" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,11 +26,13 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
   async function run(path: string) {
     if (!host) return;
     setBusy(true);
+    setError(null);
     try {
       await host.mutate(path);
       setConfirming(null);
-    } catch (error) {
-      toast.fail(error);
+    } catch (failure) {
+      // The toast region sits outside the modal drawer, where screen readers can't reach it.
+      setError(errorText(failure));
     } finally {
       setBusy(false);
     }
@@ -49,6 +51,7 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
         onOpenChange={(next) => {
           setOpen(next);
           setConfirming(null);
+          setError(null);
         }}
       >
         <DrawerContent>
@@ -107,6 +110,11 @@ export function MenuSheet({ roomId, name, role, host }: { roomId: string; name: 
                 </Button>
               )}
             </div>
+          ) : null}
+          {error ? (
+            <p role="alert" className="mt-3 text-bad">
+              {error}
+            </p>
           ) : null}
         </DrawerContent>
       </Drawer>

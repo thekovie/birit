@@ -5,7 +5,7 @@ import { getDb, migrateDb } from "./server/db/client";
 import { adminSessions } from "./server/db/schema";
 import { CLEANUP_INTERVAL_MS, deleteExpiredRooms } from "./server/maintenance/cleanup";
 import { hub } from "./server/realtime/hub";
-import { isDraining, startDraining } from "./server/shutdown";
+import { inFlight, isDraining, startDraining } from "./server/shutdown";
 import { SWEEP_INTERVAL_MS, sweepSafely } from "./server/playback/sweeper";
 
 // Fail fast: a bad setting or an unreachable database stops the process with a clear message (exit 1, so the
@@ -53,7 +53,7 @@ async function shutdown(signal: string): Promise<void> {
   for (const timer of timers) clearInterval(timer);
   hub().closeAll();
   const deadline = Date.now() + DRAIN_WAIT_MS;
-  while (hub().stats().streams > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+  while ((hub().stats().streams > 0 || inFlight() > 0) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
   try {
     await getDb().$client.end({ timeout: 1 });
   } catch (error) {

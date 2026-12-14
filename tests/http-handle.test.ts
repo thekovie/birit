@@ -50,3 +50,19 @@ describe("handle while draining", () => {
     expect(run).not.toHaveBeenCalled();
   });
 });
+
+describe("handle counts requests in flight", () => {
+  it("counts a request while it runs and releases it after success or failure, so shutdown can wait for it", async () => {
+    const { inFlight } = await import("@/server/shutdown");
+    let release!: () => void;
+    const held = handle(req("POST", "/api/rooms/abc/x"), () => new Promise<Response>((done) => (release = () => done(new Response("{}")))));
+    expect(inFlight()).toBe(1);
+    release();
+    await held;
+    expect(inFlight()).toBe(0);
+    await handle(req("POST", "/api/rooms/abc/x"), async () => {
+      throw new AppError(409, "X", "x");
+    });
+    expect(inFlight()).toBe(0);
+  });
+});

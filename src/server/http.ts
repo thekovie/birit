@@ -6,7 +6,7 @@ import { removalReason, resolveActor, type RemovalReason } from "@/server/auth/a
 import { credentialCookieName, stageCookieName } from "@/server/auth/credentials";
 import { getDb } from "@/server/db/client";
 import { AppError, notFound } from "@/server/errors";
-import { isDraining } from "@/server/shutdown";
+import { isDraining, track } from "@/server/shutdown";
 import type { Actor } from "@/lib/permissions";
 
 /** Request bodies are tiny; anything bigger is refused before parsing. */
@@ -52,7 +52,7 @@ async function runGuarded(run: () => Promise<Response>): Promise<Response> {
 /** Consistent error envelope for every route: known errors say what happened; unknown ones are logged, never leaked. Refuses with 503 while draining. */
 export async function handle(request: Request, run: () => Promise<Response>): Promise<Response> {
   const started = performance.now();
-  const response = await runGuarded(run);
+  const response = await track(() => runGuarded(run));
   logRequest(request, response.status, started);
   return response;
 }
