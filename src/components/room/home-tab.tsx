@@ -33,8 +33,8 @@ export function HomeTab({ snapshot, mutate, onReserve, onConnect, onQueue }: { s
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <NowCard snapshot={snapshot} mutate={mutate} onConnect={onConnect} />
 
-      <section aria-labelledby="turn-title" className="rounded-lg border border-rule bg-panel px-4 py-4">
-        <h2 id="turn-title" className="text-sm font-semibold tracking-wide text-jeepney">
+      <section aria-labelledby="turn-title" className="rounded-md border border-line bg-surface px-4 py-4">
+        <h2 id="turn-title" className="eyebrow">
           YOUR TURN
         </h2>
         <p className="mt-1 text-lg font-semibold">
@@ -53,7 +53,7 @@ export function HomeTab({ snapshot, mutate, onReserve, onConnect, onQueue }: { s
           Reserve a song
         </Button>
         {reason ? (
-          <p id="turn-reason" className="mt-2 text-sm text-ink-soft">
+          <p id="turn-reason" className="mt-2 text-sm text-fg-muted">
             {reason}
           </p>
         ) : null}
@@ -61,10 +61,10 @@ export function HomeTab({ snapshot, mutate, onReserve, onConnect, onQueue }: { s
 
       {isHost && pending.length ? (
         <section aria-labelledby="home-next-title">
-          <h2 id="home-next-title" className="text-sm font-semibold tracking-wide text-jeepney">
+          <h2 id="home-next-title" className="eyebrow">
             UP NEXT
           </h2>
-          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
             {pending.slice(0, UP_NEXT_ROWS).map((r, i) => (
               <ReservationRow key={r.id} r={r} number={r.pinnedNext ? "Next" : String(i + 1)}>
                 <RowMenu r={r} roomId={room.id} hostActions queueMode={queueMode} canUp={i > 0 && !pending[i - 1].pinnedNext && !r.pinnedNext} canDown={i < pending.length - 1 && !r.pinnedNext && !pending[i + 1].pinnedNext} me={me} people={participants} mutate={mutate} />
@@ -83,13 +83,13 @@ export function HomeTab({ snapshot, mutate, onReserve, onConnect, onQueue }: { s
             My songs
           </h2>
           {isHost ? null : (
-            <span className="led text-jeepney" aria-label={`${waiting.length} of ${maxPending} songs`}>
+            <span className="tabular text-fg" aria-label={`${waiting.length} of ${maxPending} songs`}>
               {waiting.length}/{maxPending}
             </span>
           )}
         </div>
         {mine.length ? (
-          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
             {mine.map((r) => (
               <ReservationRow key={r.id} r={r} number={marker(r)} showChannel>
                 <RowMenu r={r} roomId={room.id} hostActions={false} queueMode={queueMode} canUp={false} canDown={false} me={me} people={participants} mutate={mutate} />
@@ -98,7 +98,7 @@ export function HomeTab({ snapshot, mutate, onReserve, onConnect, onQueue }: { s
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-ink-soft">Nothing reserved yet.</p>
+          <p className="mt-2 text-fg-muted">Nothing reserved yet.</p>
         )}
       </section>
 

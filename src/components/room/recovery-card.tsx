@@ -21,7 +21,7 @@ export function RecoveryCodeField({ code }: { code: string }) {
   return (
     <div>
       <div className="flex items-stretch gap-2">
-        <p className="led flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-xl border-[1.5px] border-input bg-night px-3 py-2 text-center text-xl whitespace-nowrap tracking-[0.12em] text-jeepney min-[360px]:text-2xl min-[360px]:tracking-[0.18em]">
+        <p className="tabular flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md border-[1.5px] border-line-strong bg-bg px-3 py-2 text-center text-xl whitespace-nowrap tracking-[0.12em] text-fg min-[360px]:text-2xl min-[360px]:tracking-[0.18em]">
           <span aria-hidden>{formatRecoveryCode(code)}</span>
           <span className="sr-only">Recovery code {code.split("").join(" ")}</span>
         </p>
@@ -46,13 +46,13 @@ export function RecoveryCard({ roomId }: { roomId: string }) {
   const gone = useRecoveryCardDismissed(roomId);
   if (gone || !code) return null;
   return (
-    <section aria-labelledby="recovery-title" className="rounded-lg border border-jeepney/60 bg-panel p-4 shadow-card">
+    <section aria-labelledby="recovery-title" className="rounded-md border border-primary/60 bg-surface p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 id="recovery-title" className="text-xl">Save your recovery code</h2>
-          <p className="mt-1 text-sm text-ink-soft">If you lose this phone or clear its data, this code gets you back in as you. Keep it somewhere safe.</p>
+          <p className="mt-1 text-sm text-fg-muted">If you lose this phone or clear its data, this code gets you back in as you. Keep it somewhere safe.</p>
         </div>
-        <button type="button" aria-label="Dismiss" onClick={() => dismissRecoveryCard(roomId)} className="-mt-1 -mr-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/10">
+        <button type="button" aria-label="Dismiss" onClick={() => dismissRecoveryCard(roomId)} className="-mt-1 -mr-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-fg/10">
           <X className="size-5" aria-hidden />
         </button>
       </div>

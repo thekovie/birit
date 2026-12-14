@@ -90,10 +90,10 @@ export function StagePoc() {
           Start
         </Button>
       ) : null}
-      <div className={started && !ended ? "aspect-video w-full overflow-hidden rounded-lg bg-black" : "hidden"}>
+      <div className={started && !ended ? "aspect-video w-full overflow-hidden rounded-md bg-black" : "hidden"}>
         <div ref={mount} />
       </div>
-      {ended ? <p className="rounded-lg bg-panel px-4 py-6 text-center text-xl font-bold font-display">Song finished</p> : null}
+      {ended ? <p className="rounded-md bg-surface px-4 py-6 text-center text-xl font-bold font-display">Song finished</p> : null}
       <form onSubmit={play} className="grid gap-2">
         <Label htmlFor="poc-url">YouTube link</Label>
         <Input id="poc-url" value={input} onChange={(e) => setInput(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="https://www.youtube.com/watch?v=…" disabled={!started} />
@@ -110,8 +110,8 @@ export function StagePoc() {
         <h2 id="log-title" className="text-xl">
           Log
         </h2>
-        <ol aria-live="off" className="led mt-2 max-h-72 overflow-y-auto rounded-lg bg-panel p-3 text-sm" data-testid="poc-log">
-          {lines.length === 0 ? <li className="text-ink-soft">Nothing yet. Tap Start.</li> : lines.map((line, i) => <li key={`${i}-${line}`}>{line}</li>)}
+        <ol aria-live="off" className="tabular mt-2 max-h-72 overflow-y-auto rounded-md bg-surface p-3 text-sm" data-testid="poc-log">
+          {lines.length === 0 ? <li className="text-fg-muted">Nothing yet. Tap Start.</li> : lines.map((line, i) => <li key={`${i}-${line}`}>{line}</li>)}
         </ol>
       </section>
     </main>

@@ -3,12 +3,15 @@ import { expect, type Page } from "@playwright/test";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"];
 
-/** WCAG 2.2 AA axe pass over the page; zero violations expected. Birit is dark only. */
+/** WCAG 2.2 AA axe pass over the page in light and dark; zero violations expected. Leaves the page on its default colour scheme. */
 export async function axeClean(page: Page, label = "page") {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const message = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.map((n) => `  ${n.target.join(" ")}\n  ${n.failureSummary}`).join("\n")}`).join("\n\n");
-  expect(violations, `axe ${label}\n${message}`).toEqual([]);
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    const message = violations.map((v) => `${v.id} (${v.impact}): ${v.help}\n${v.nodes.map((n) => `  ${n.target.join(" ")}\n  ${n.failureSummary}`).join("\n")}`).join("\n\n");
+    expect(violations, `axe ${label} (${colorScheme})\n${message}`).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: null });
 }
 
 /** No sideways scroll: the page is no wider than the viewport. A failure names the widest offenders. */

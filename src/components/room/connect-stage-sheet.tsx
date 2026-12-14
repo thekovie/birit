@@ -63,21 +63,21 @@ function Body({ host, link, mutate, onClose }: { host: string; link: StageLink; 
     <>
       <div className="flex items-start justify-between gap-3">
         <DrawerTitle className="text-2xl">Connect a stage</DrawerTitle>
-        <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/10">
+        <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-fg/10">
           <X className="size-5" aria-hidden />
         </DrawerClose>
       </div>
-      <DrawerDescription id="connect-help" className="mt-0.5 text-sm text-ink-soft">
+      <DrawerDescription id="connect-help" className="mt-0.5 text-sm text-fg-muted">
         Connect your TV, laptop, or projector to this party.
       </DrawerDescription>
       <Button size="lg" className="mt-4 w-full" disabled={!live} onClick={() => pairing && window.open(`/stage#${pairing.code}`, "_blank")}>
         <ExternalLink className="size-5" aria-hidden />
         Open stage on this device
       </Button>
-      <p className="mt-4 text-center text-sm text-ink-soft">
-        Or visit <span className="font-semibold text-ink">{host}/stage</span> and enter
+      <p className="mt-4 text-center text-sm text-fg-muted">
+        Or visit <span className="font-semibold text-fg">{host}/stage</span> and enter
       </p>
-      <p className="led mt-1 text-center text-4xl tracking-[0.25em] text-jeepney" data-testid="pairing-code">
+      <p className="tabular mt-1 text-center text-4xl tracking-[0.25em] text-fg" data-testid="pairing-code">
         {live ? (
           <>
             <span aria-hidden>{`${pairing.code.slice(0, 3)} ${pairing.code.slice(3)}`}</span>
@@ -87,7 +87,7 @@ function Body({ host, link, mutate, onClose }: { host: string; link: StageLink; 
           <span aria-hidden>– – –</span>
         )}
       </p>
-      <p role="status" className="mt-2 text-center text-sm text-ink-soft">
+      <p role="status" className="mt-2 text-center text-sm text-fg-muted">
         {error ?? (!pairing ? "Making a code…" : live ? `Waiting for the stage… (${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")})` : "This code expired.")}
       </p>
       <Button variant="ghost" className="mx-auto mt-2 flex" onClick={() => void fetchCode()}>

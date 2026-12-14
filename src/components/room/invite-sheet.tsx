@@ -5,7 +5,6 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
-import { BRAND_HEX } from "@/lib/brand";
 import { inviteUrl } from "@/lib/invite";
 
 /** Invite: a QR for the people in the room, a link for the group chat, a short code to read out. Host can rotate it. */
@@ -20,7 +19,7 @@ export function InviteSheet({ appUrl, code, partyName, people, onRegenerate, lab
   useEffect(() => {
     if (!open) return; // Only draw the QR once the sheet is opened.
     let alive = true;
-    QRCode.toDataURL(url, { margin: 1, width: 560, errorCorrectionLevel: "M", color: { dark: BRAND_HEX.night, light: "#ffffff" } })
+    QRCode.toDataURL(url, { margin: 1, width: 560, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } })
       .then((data) => alive && setQr(data))
       .catch(() => alive && setQr(null));
     return () => {
@@ -68,19 +67,19 @@ export function InviteSheet({ appUrl, code, partyName, people, onRegenerate, lab
           <div className="flex items-start justify-between gap-3">
             <div>
               <DrawerTitle className="text-2xl">Invite people</DrawerTitle>
-              <DrawerDescription className="mt-0.5 text-sm text-ink-soft">{people <= 1 ? `Friends scan this to join ${partyName}.` : `${people} people are in ${partyName}.`}</DrawerDescription>
+              <DrawerDescription className="mt-0.5 text-sm text-fg-muted">{people <= 1 ? `Friends scan this to join ${partyName}.` : `${people} people are in ${partyName}.`}</DrawerDescription>
             </div>
-            <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/10">
+            <DrawerClose aria-label="Close" className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-fg/10">
               <X className="size-5" aria-hidden />
             </DrawerClose>
           </div>
-          <div className="mx-auto mt-4 aspect-square w-full max-w-64 rounded-2xl bg-white p-3">
+          <div className="mx-auto mt-4 aspect-square w-full max-w-64 rounded-md bg-white p-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- a generated data URL, not an optimisable asset */}
-            {qr ? <img src={qr} alt={`QR code to join this party (code ${code})`} className="size-full" /> : <div className="size-full animate-pulse rounded-lg bg-raise" aria-hidden />}
+            {qr ? <img src={qr} alt={`QR code to join this party (code ${code})`} className="size-full" /> : <div className="size-full animate-pulse rounded-md bg-elevated" aria-hidden />}
           </div>
           <div className="mt-4 text-center">
-            <p className="text-sm text-ink-soft">Or go to <span className="font-semibold text-ink">{new URL(appUrl).host}</span> and enter this code</p>
-            <p className="led mt-1 text-4xl tracking-[0.25em] text-jeepney">
+            <p className="text-sm text-fg-muted">Or go to <span className="font-semibold text-fg">{new URL(appUrl).host}</span> and enter this code</p>
+            <p className="tabular mt-1 text-4xl tracking-[0.25em] text-fg">
               <span aria-hidden>{code}</span>
               <span className="sr-only">Code {code.split("").join(" ")}</span>
             </p>
@@ -91,7 +90,7 @@ export function InviteSheet({ appUrl, code, partyName, people, onRegenerate, lab
               Copy link
             </Button>
             {confirming ? (
-              <div role="group" aria-label="Make a new code?" className="mt-2 grid gap-2 rounded-lg border border-rule p-3">
+              <div role="group" aria-label="Make a new code?" className="mt-2 grid gap-2 rounded-md border border-line p-3">
                 <p className="text-sm">The QR, link and code you already shared will stop working. Everyone already here stays in.</p>
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button variant="ghost" onClick={() => setConfirming(false)} disabled={busy}>
@@ -108,7 +107,7 @@ export function InviteSheet({ appUrl, code, partyName, people, onRegenerate, lab
                 Make a new code
               </Button>
             )}
-            <p role="status" className="min-h-5 text-center text-sm text-ink-soft">
+            <p role="status" className="min-h-5 text-center text-sm text-fg-muted">
               {status}
             </p>
           </div>

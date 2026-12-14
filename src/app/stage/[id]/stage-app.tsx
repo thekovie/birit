@@ -13,7 +13,7 @@ import { useStagePlayer } from "./use-stage-player";
 const songs = (n: number) => `${n} ${n === 1 ? "song" : "songs"}`;
 
 function Bar({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex items-center justify-between gap-[3vh] overflow-hidden bg-panel px-[3vh] text-stage-sm", className)}>{children}</div>;
+  return <div className={cn("flex items-center justify-between gap-[3vh] overflow-hidden bg-surface px-[3vh] text-stage-sm", className)}>{children}</div>;
 }
 
 function announcement(snapshot: StageSnapshot, errorName: string | null): string {
@@ -56,13 +56,13 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
   }
 
   if (end === "replaced") {
-    return <Shell><Notice title="This screen was replaced" body="Another screen took over." action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-stage-title")}>Connect again</Link>} /></Shell>;
+    return <Shell><Notice title="This screen was replaced" body="Another screen took over." action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-(length:--text-stage-title)")}>Connect again</Link>} /></Shell>;
   }
   if (end === "disconnected") {
-    return <Shell><Notice title="Disconnected by the host" body="" action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-stage-title")}>Connect again</Link>} /></Shell>;
+    return <Shell><Notice title="Disconnected by the host" body="" action={<Link href="/stage" className={cn(buttonVariants({ size: "lg" }), "min-h-[10vh] px-[6vh] text-(length:--text-stage-title)")}>Connect again</Link>} /></Shell>;
   }
   if (end === "closed") return <Shell><Notice title="This party has ended. Salamat!" body="" /></Shell>;
-  if (!snapshot) return <Shell><p role="status" className="grid size-full place-items-center text-stage-title text-ink-soft">Loading…</p></Shell>;
+  if (!snapshot) return <Shell><p role="status" className="grid size-full place-items-center text-stage-title text-fg-muted">Loading…</p></Shell>;
 
   if (!started) {
     return (
@@ -70,10 +70,10 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
         <div className="flex size-full flex-col items-center justify-center gap-[4vh] px-[4vh] text-center">
           <LogoMark className="size-[14vh]" />
           <h1 className="text-stage-hero leading-tight">{snapshot.room.name}</h1>
-          <Button autoFocus onClick={begin} className="min-h-[10vh] px-[6vh] text-stage-title">
+          <Button autoFocus onClick={begin} className="min-h-[10vh] px-[6vh] text-(length:--text-stage-title)">
             Start the stage
           </Button>
-          <p className="text-stage-bar text-ink-soft">Keep this tab open and visible.</p>
+          <p className="text-stage-bar text-fg-muted">Keep this tab open and visible.</p>
           {startError ? <p role="alert" className="text-stage-bar text-bad">{startError}</p> : null}
         </div>
       </Shell>
@@ -91,11 +91,11 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
         {announcement(snapshot, errorCard)}
       </div>
       {playing ? (
-        <Bar className="h-[clamp(2.5rem,4.4vh,5rem)] border-b border-rule">
-          <span className="shrink-0 font-semibold tracking-wide text-jeepney">NOW SINGING</span>
+        <Bar className="h-[clamp(2.5rem,4.4vh,5rem)] border-b border-line">
+          <span className="shrink-0 eyebrow text-stage-sm text-accent-ink">NOW SINGING</span>
           <strong className="max-w-[50%] shrink-0 truncate uppercase">{current?.performerName}</strong>
           <span className="flex min-w-0 flex-1 items-center justify-end gap-[2vh]">
-            {label ? <span className="shrink-0 text-ink-soft">{label}</span> : null}
+            {label ? <span className="shrink-0 text-fg-muted">{label}</span> : null}
             <span className="min-w-0 flex-1 truncate text-right">{current?.title ?? "YouTube video"}</span>
           </span>
         </Bar>
@@ -106,13 +106,13 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
         </div>
         {playing && needsTap && !show ? (
           <div className="absolute inset-0 grid place-items-center">
-            <Button size="lg" autoFocus onClick={tap} className="min-h-[8vh] px-[5vh] text-stage-title">
+            <Button size="lg" autoFocus onClick={tap} className="min-h-[8vh] px-[5vh] text-(length:--text-stage-title)">
               ▶ Tap to start
             </Button>
           </div>
         ) : null}
         {playing ? null : (
-          <div className="absolute inset-0 bg-night">
+          <div className="absolute inset-0 bg-bg">
             {errorCard ? (
               <ErrorCard name={errorCard} />
             ) : playback.state === "CALLED" ? (
@@ -126,16 +126,16 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
         )}
       </div>
       {playing ? (
-        <Bar className="h-[clamp(3rem,5.2vh,6rem)] border-t border-rule">
+        <Bar className="h-[clamp(3rem,5.2vh,6rem)] border-t border-line">
           <span className="flex min-w-0 items-baseline gap-[2vh]">
-            <span className="shrink-0 font-semibold tracking-wide text-jeepney">UP NEXT</span>
+            <span className="shrink-0 eyebrow text-stage-sm">UP NEXT</span>
             <span className="truncate">{next ? `${next.performerName.toUpperCase()} · ${next.title ?? "YouTube video"}` : "Nobody yet"}</span>
           </span>
-          <span className="shrink-0 text-ink-soft">{songs(queueCount)} remaining</span>
+          <span className="shrink-0 tabular text-fg-muted">{songs(queueCount)} remaining</span>
         </Bar>
       ) : null}
       {pill ? (
-        <p role="status" className="fixed inset-x-0 bottom-[2vh] mx-auto w-fit rounded-full bg-jeepney px-[3vh] py-[1vh] text-stage-sm text-on-jeepney shadow-card">
+        <p role="status" className="fixed inset-x-0 bottom-[2vh] mx-auto w-fit rounded-md bg-primary px-[3vh] py-[1vh] text-stage-sm text-on-primary">
           {pill}
         </p>
       ) : null}
@@ -144,5 +144,5 @@ export function StageApp({ roomId, appUrl }: { roomId: string; appUrl: string })
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return <main className="flex h-dvh flex-col overflow-hidden bg-night">{children}</main>;
+  return <main className="flex h-dvh flex-col overflow-hidden bg-bg">{children}</main>;
 }

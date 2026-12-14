@@ -23,7 +23,7 @@ export function LeftRoom({ roomId, reason = "removed", isHost = false }: { roomI
         <LogoMark className="size-12" />
         <div>
           <h1 className="text-3xl">{title}</h1>
-          <p className="mt-2 text-ink-soft">{body}</p>
+          <p className="mt-2 text-fg-muted">{body}</p>
         </div>
         {reason === "closed" ? (
           <Link href="/new" className={cn(buttonVariants({ size: "lg" }))}>
@@ -42,10 +42,10 @@ export function LeftRoom({ roomId, reason = "removed", isHost = false }: { roomI
       <LogoMark className="size-12" />
       <div>
         <h1 className="text-3xl">You’re not in this party</h1>
-        <p className="mt-2 text-ink-soft">The host may have removed you, or the party has ended. Have a recovery code? Enter it below.</p>
+        <p className="mt-2 text-fg-muted">The host may have removed you, or the party has ended. Have a recovery code? Enter it below.</p>
       </div>
       <RecoverForm roomId={roomId} />
-      <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-full border-[1.5px] border-input px-5 font-semibold hover:bg-raise">
+      <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-md border-[1.5px] border-line-strong px-5 font-semibold hover:bg-elevated">
         Back to Birit
       </Link>
     </main>

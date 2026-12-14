@@ -10,9 +10,9 @@ export function Confirm({ label, body, action, keepLabel = "Keep", busy, onKeep,
   onConfirm: () => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="mt-2 grid gap-2 rounded-xl border border-rule px-4 py-3">
+    <div role="group" aria-label={label} className="mt-2 grid gap-2 rounded-md border border-line px-4 py-3">
       <p className="font-semibold">{label}</p>
-      <p className="text-sm text-ink-soft">{body}</p>
+      <p className="text-sm text-fg-muted">{body}</p>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" disabled={busy} onClick={onKeep}>
           {keepLabel}

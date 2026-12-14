@@ -1,33 +1,34 @@
 @import "tailwindcss";
 
 /*
- * Videoke night: a dark karaoke room. Ink-navy walls, a hot magenta spotlight, jeepney-yellow for the one thing
- * that is happening now, LED-dot numerals for codes and counts. Dark only. Components use these semantic names,
- * never raw colours. Hex twins for icons and theme-color live in src/lib/brand.ts.
+ * Electric Lime: warm-green neutrals, one lime (olive on light) for the single thing that matters on a screen.
+ * Components use semantic names, never raw colours. Hex twins for icons and theme-color live in src/lib/brand.ts.
+ * Light is :root; dark applies for data-theme=dark, or data-theme=system under prefers-color-scheme: dark;
+ * .stage-theme pins the TV screens to dark whatever the theme.
  */
 :root {
-  color-scheme: dark;
-  --night: oklch(0.17 0.04 270);
-  --panel: oklch(0.225 0.045 272);
-  --raise: oklch(0.275 0.05 274);
-  --ink: oklch(0.96 0.012 300);
-  --ink-soft: oklch(0.8 0.03 290);
-  --rule: oklch(0.34 0.05 274);
-  /* Form-control boundary: at least 3:1 on the panel (WCAG 1.4.11). */
-  --input: oklch(0.62 0.05 285);
-  --magenta: oklch(0.56 0.25 355);
-  --on-magenta: oklch(0.99 0.01 340);
-  --magenta-ink: oklch(0.76 0.17 355);
-  --jeepney: oklch(0.86 0.17 90);
-  --on-jeepney: oklch(0.2 0.04 80);
-  --ok: oklch(0.8 0.17 155);
-  --ok-wash: oklch(0.28 0.06 155);
-  --warn: oklch(0.82 0.15 70);
-  --bad: oklch(0.76 0.16 25);
-  --bad-wash: oklch(0.3 0.08 25);
-  --ring: oklch(0.86 0.17 90);
-  --shadow: 0 1px 1px oklch(0 0 0 / 0.35), 0 10px 24px -10px oklch(0 0 0 / 0.7);
-  --radius: 1rem;
+  color-scheme: light;
+  --bg: #f5f7f2;
+  --surface: #ffffff;
+  --elevated: #e9ede6;
+  --fg: #141714;
+  --fg-muted: #626862;
+  --line: #dce2d8;
+  /* Form-control boundary: at least 3:1 on bg and surface (WCAG 1.4.11). */
+  --line-strong: #828c80;
+  --primary: #496c16;
+  --on-primary: #ffffff;
+  /* Lime as text or an icon: olive on light, lime on dark. */
+  --accent-ink: #496c16;
+  --ok: #1e7a3c;
+  --ok-wash: #e3f2e6;
+  --warn: #8a5300;
+  --warn-wash: #fbefd9;
+  --bad: #b42318;
+  --bad-wash: #fce6e3;
+  --ring: #496c16;
+  --elev-sheet: 0 -8px 32px -12px oklch(0 0 0 / 0.25);
+  --elev-toast: 0 8px 24px -8px oklch(0 0 0 / 0.3);
   --dur-press: 100ms;
   --dur-quick: 160ms;
   --dur-base: 240ms;
@@ -36,30 +37,97 @@
   --ease-in-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
+[data-theme="dark"],
+.stage-theme {
+  color-scheme: dark;
+  --bg: #141714;
+  --surface: #232923;
+  --elevated: #2d352d;
+  --fg: #f5f7f2;
+  --fg-muted: #a1ab9f;
+  --line: #384238;
+  --line-strong: #6b786a;
+  --primary: #c9f75d;
+  --on-primary: #141714;
+  --accent-ink: #c9f75d;
+  --ok: #7bd88f;
+  --ok-wash: #1c2e20;
+  --warn: #f5c451;
+  --warn-wash: #33291a;
+  --bad: #ff8a7a;
+  --bad-wash: #3a1f1c;
+  --ring: #c9f75d;
+  --elev-sheet: 0 -8px 32px -12px oklch(0 0 0 / 0.7);
+  --elev-toast: 0 8px 24px -8px oklch(0 0 0 / 0.7);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+    --bg: #141714;
+    --surface: #232923;
+    --elevated: #2d352d;
+    --fg: #f5f7f2;
+    --fg-muted: #a1ab9f;
+    --line: #384238;
+    --line-strong: #6b786a;
+    --primary: #c9f75d;
+    --on-primary: #141714;
+    --accent-ink: #c9f75d;
+    --ok: #7bd88f;
+    --ok-wash: #1c2e20;
+    --warn: #f5c451;
+    --warn-wash: #33291a;
+    --bad: #ff8a7a;
+    --bad-wash: #3a1f1c;
+    --ring: #c9f75d;
+    --elev-sheet: 0 -8px 32px -12px oklch(0 0 0 / 0.7);
+    --elev-toast: 0 8px 24px -8px oklch(0 0 0 / 0.7);
+  }
+}
+
+.stage-theme {
+  --bg: #0c0e0c;
+  --fg: #f5f7f2;
+  --primary: #c9f75d;
+  background: var(--bg);
+  color: var(--fg);
+}
+/* Keep the page behind the stage dark too (overscroll, safe areas), whatever the theme. */
+html:has(.stage-theme),
+body:has(.stage-theme) {
+  background: #0c0e0c;
+  color-scheme: dark;
+}
+
 @theme inline {
-  --color-night: var(--night);
-  --color-panel: var(--panel);
-  --color-raise: var(--raise);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-rule: var(--rule);
-  --color-input: var(--input);
-  --color-magenta: var(--magenta);
-  --color-on-magenta: var(--on-magenta);
-  --color-magenta-ink: var(--magenta-ink);
-  --color-jeepney: var(--jeepney);
-  --color-on-jeepney: var(--on-jeepney);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent-ink: var(--accent-ink);
   --color-ok: var(--ok);
   --color-ok-wash: var(--ok-wash);
   --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
   --color-bad: var(--bad);
   --color-bad-wash: var(--bad-wash);
   --color-ring: var(--ring);
-  --radius-lg: var(--radius);
-  --shadow-card: var(--shadow);
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-barlow), var(--font-hanken), ui-sans-serif, sans-serif;
-  --font-led: var(--font-led), ui-monospace, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-sheet: var(--elev-sheet);
+  --shadow-toast: var(--elev-toast);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-geist), ui-sans-serif, sans-serif;
+  /* Display sizes are fluid so 320px never overflows; body sizes are Tailwind's text-base/sm. */
+  --text-display: clamp(2.25rem, 11vw, 3.5rem);
+  --text-title: clamp(1.75rem, 7vw, 2.5rem);
   /* Stage (TV) type, sized by screen height so one layout reads from 720p to 4K. */
   --text-stage-sm: clamp(1rem, 2.6vh, 3rem);
   --text-stage-bar: clamp(1.25rem, 4.4vh, 5rem);
@@ -72,26 +140,26 @@
 
 @layer base {
   * {
-    border-color: var(--rule);
+    border-color: var(--line);
   }
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
-    background: var(--night);
+    background: var(--bg);
   }
   body {
-    background: var(--night);
-    color: var(--ink);
-    font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
     line-height: 1.5;
     min-height: 100dvh;
     overscroll-behavior-y: none;
-    caret-color: var(--magenta-ink);
+    caret-color: var(--accent-ink);
   }
   ::selection {
-    background: color-mix(in oklch, var(--magenta) 60%, transparent);
-    color: var(--ink);
+    background: color-mix(in oklch, var(--primary) 40%, transparent);
+    color: var(--fg);
   }
   :focus-visible {
     outline: 2.5px solid var(--ring);
@@ -100,10 +168,10 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-barlow), var(--font-hanken), sans-serif;
+    font-family: var(--font-manrope), var(--font-geist), sans-serif;
     font-weight: 700;
     text-wrap: balance;
-    letter-spacing: 0.005em;
+    letter-spacing: -0.02em;
   }
   a {
     text-underline-offset: 0.2em;
@@ -124,16 +192,26 @@
   select {
     font-size: 16px;
   }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
 }
 
 @layer components {
-  /* LED-dot numerals: codes and counts. Size comes from the text-* class. */
-  .led {
-    font-family: var(--font-led), ui-monospace, monospace;
+  .tabular {
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
   }
-  /* The stage glow behind the one thing happening now. */
+  /* Small muted section label (Geist 13px/600), sentence case or caps as the source string has it. */
+  .eyebrow {
+    font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: var(--fg-muted);
+  }
   /* The stage's playing area: the largest 16:9 box that fits what is left between the bars. */
   .stage-area {
     container-type: size;
@@ -145,9 +223,6 @@
   .player-box iframe {
     width: 100%;
     height: 100%;
-  }
-  .spot {
-    background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklch, var(--magenta) 38%, transparent), transparent 70%), var(--panel);
   }
 }
 

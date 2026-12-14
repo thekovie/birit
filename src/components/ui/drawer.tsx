@@ -34,7 +34,7 @@ export function DrawerContent({ className, children, onOpenAutoFocus, onCloseAut
     <Vaul.Portal>
       <Vaul.Overlay className="fixed inset-0 z-50 bg-black/65" />
       <Vaul.Content
-        className={cn("fixed inset-x-0 bottom-0 z-50 mx-auto flex h-auto! max-h-[92dvh]! w-full max-w-lg flex-col rounded-t-3xl border-t border-rule bg-panel text-ink shadow-card outline-none", className)}
+        className={cn("fixed inset-x-0 bottom-0 z-50 mx-auto flex h-auto! max-h-[92dvh]! w-full max-w-lg flex-col rounded-t-lg border-t border-line bg-surface text-fg shadow-sheet outline-none", className)}
         onOpenAutoFocus={(event) => {
           opener.current = document.activeElement;
           onOpenAutoFocus?.(event);
@@ -49,7 +49,7 @@ export function DrawerContent({ className, children, onOpenAutoFocus, onCloseAut
         {...props}
       >
         <div aria-hidden className="flex h-11 shrink-0 items-start justify-center pt-3">
-          <div className="h-1.5 w-12 rounded-full bg-rule" />
+          <div className="h-1.5 w-12 rounded-full bg-line" />
         </div>
         {/* no-drag: a swipe in the content scrolls it instead of dragging the whole sheet away. */}
         <div data-vaul-no-drag="" className="overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">

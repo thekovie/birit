@@ -28,7 +28,7 @@ export function SignInForm({ notice }: { notice?: string }) {
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      {notice ? <p className="text-ink-soft">{notice}</p> : null}
+      {notice ? <p className="text-fg-muted">{notice}</p> : null}
       <div className="grid gap-1.5">
         <Label htmlFor="admin-token">Admin token</Label>
         <Input id="admin-token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} required aria-invalid={error ? true : undefined} aria-describedby={error ? "admin-token-error" : undefined} />

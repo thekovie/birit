@@ -95,14 +95,14 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <h2 className="text-2xl">Songbook</h2>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-fg-muted" aria-hidden />
         <Input type="search" aria-label="Search song or artist" placeholder="Search song or artist…" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
-        {loading ? <Loader2 className="absolute top-1/2 right-3 size-5 -translate-y-1/2 animate-spin text-ink-soft" role="status" aria-label="Searching" /> : null}
+        {loading ? <Loader2 className="absolute top-1/2 right-3 size-5 -translate-y-1/2 animate-spin text-fg-muted" role="status" aria-label="Searching" /> : null}
       </div>
-      <button type="button" onClick={() => setPasting(true)} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-rule bg-panel px-4 text-left font-semibold hover:bg-raise">
-        <Link2 className="size-5 shrink-0 text-magenta-ink" aria-hidden />
+      <button type="button" onClick={() => setPasting(true)} className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-md border border-line bg-surface px-4 text-left font-semibold hover:bg-elevated">
+        <Link2 className="size-5 shrink-0 text-fg-muted" aria-hidden />
         <span className="flex-1">Paste a YouTube link</span>
-        <ChevronRight className="size-5 text-ink-soft" aria-hidden />
+        <ChevronRight className="size-5 text-fg-muted" aria-hidden />
       </button>
 
       {result && !catalogEmpty ? (
@@ -113,7 +113,7 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
               type="button"
               aria-pressed={category === c}
               onClick={() => setCategory(category === c ? "" : c)}
-              className={cn("min-h-11 shrink-0 cursor-pointer rounded-full border px-4 font-semibold", category === c ? "border-magenta bg-magenta text-on-magenta" : "border-input bg-panel hover:bg-raise")}
+              className={cn("min-h-11 shrink-0 cursor-pointer rounded-md border px-4 font-semibold", category === c ? "border-primary bg-primary text-on-primary" : "border-line-strong bg-surface hover:bg-elevated")}
             >
               {c}
             </button>
@@ -123,14 +123,14 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
 
       {data && !q.trim() && !category && data.reservedTonight.length ? (
         <section aria-labelledby="tonight-title">
-          <h3 id="tonight-title" className="text-sm tracking-wide text-jeepney">RESERVED TONIGHT</h3>
+          <h3 id="tonight-title" className="eyebrow">RESERVED TONIGHT</h3>
           <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
             {data.reservedTonight.map((r) => (
-              <li key={r.videoId} className="flex items-center gap-3 rounded-lg bg-panel py-2 pr-2 pl-3">
+              <li key={r.videoId} className="flex items-center gap-3 border-b border-line py-2">
                 <Thumb src={r.thumbnailUrl} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 wrap-anywhere font-semibold">{songTitle(r)}</span>
-                  {r.channel ? <span className="block truncate text-sm text-ink-soft">{r.channel}</span> : null}
+                  {r.channel ? <span className="block truncate text-sm text-fg-muted">{r.channel}</span> : null}
                 </span>
                 <Button size="icon" variant="outline" disabled={busy} aria-label={`Reserve ${songTitle(r)}`} onClick={() => void quick({ videoId: r.videoId }, r.title ?? "Song")}>
                   <Plus className="size-5" aria-hidden />
@@ -143,15 +143,15 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
 
       {data && data.songs.length ? (
         <section aria-labelledby="results-title">
-          <h3 id="results-title" className="text-sm tracking-wide text-jeepney">{q.trim() ? "RESULTS" : category ? category.toUpperCase() : "POPULAR PICKS"}</h3>
+          <h3 id="results-title" className="eyebrow">{q.trim() ? "RESULTS" : category ? category.toUpperCase() : "POPULAR PICKS"}</h3>
           <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
             {data.songs.map((s) => (
-              <li key={s.id} className="flex items-center gap-2 rounded-lg bg-panel py-2 pr-2 pl-3">
+              <li key={s.id} className="flex items-center gap-2 border-b border-line py-2">
                 <button type="button" onClick={() => setPicking(s)} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" aria-label={`${s.title}, ${s.artist}. Pick a version`}>
                   <Thumb src={s.versions[0].thumbnailUrl} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 wrap-anywhere font-semibold">{s.title}</span>
-                    <span className="block text-sm wrap-anywhere text-ink-soft">
+                    <span className="block text-sm wrap-anywhere text-fg-muted">
                       {s.artist} <span className="whitespace-nowrap">· {s.versions.length} {s.versions.length === 1 ? "version" : "versions"}</span>
                     </span>
                   </span>
@@ -166,15 +166,15 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
       ) : null}
 
       {data && !data.songs.length && searching && !loading ? (
-        <div className="rounded-lg border border-dashed border-rule px-4 py-6 text-center">
+        <div className="rounded-md border border-dashed border-line px-4 py-6 text-center">
           <p className="text-xl font-bold font-display">No songs found</p>
-          <p className="mt-1 text-ink-soft">Find a karaoke video on YouTube, then paste its link here.</p>
+          <p className="mt-1 text-fg-muted">Find a karaoke video on YouTube, then paste its link here.</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             <a
               href={`https://www.youtube.com/results?${new URLSearchParams({ search_query: `${q.trim() || category} karaoke` })}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-input px-5 font-semibold"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border-[1.5px] border-line-strong px-5 font-semibold"
             >
               Find on YouTube
               <ExternalLink className="size-4" aria-hidden />
@@ -184,7 +184,7 @@ export function SongbookTab({ snapshot, mutate }: { snapshot: RoomSnapshot; muta
           </div>
         </div>
       ) : null}
-      {data && catalogEmpty && !searching ? <p className="rounded-lg border border-dashed border-rule px-4 py-6 text-center text-ink-soft">The songbook fills up soon — paste a YouTube link for now</p> : null}
+      {data && catalogEmpty && !searching ? <p className="rounded-md border border-dashed border-line px-4 py-6 text-center text-fg-muted">The songbook fills up soon — paste a YouTube link for now</p> : null}
 
       <PasteLinkSheet open={pasting} onOpenChange={setPasting} roomId={roomId} me={snapshot.me} people={snapshot.participants} mutate={mutate} />
       <VersionSheet

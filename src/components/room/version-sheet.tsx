@@ -25,13 +25,13 @@ function Versions({ song, busy, onReserve, cta = "Reserve song", onPaste }: { so
       <fieldset className="mt-3 grid gap-2">
         <legend className="mb-1 font-semibold">Pick a version</legend>
         {song.versions.map((v) => (
-          <label key={v.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg bg-raise px-3 py-2">
-            <input type="radio" name="version" checked={picked === v.id} onChange={() => setPicked(v.id)} className="size-5 shrink-0 accent-magenta-ink" />
+          <label key={v.id} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md bg-elevated px-3 py-2">
+            <input type="radio" name="version" checked={picked === v.id} onChange={() => setPicked(v.id)} className="size-5 shrink-0 accent-primary" />
             <span className="min-w-0 flex-1">
               <span className="block wrap-anywhere font-semibold">{v.label}</span>
-              {v.channel ? <span className="block truncate text-sm text-ink-soft">{v.channel}</span> : null}
+              {v.channel ? <span className="block truncate text-sm text-fg-muted">{v.channel}</span> : null}
             </span>
-            {v.isDefault ? <span className="shrink-0 text-sm text-jeepney">Default</span> : null}
+            {v.isDefault ? <span className="shrink-0 text-sm text-fg-muted">Default</span> : null}
           </label>
         ))}
       </fieldset>
@@ -53,7 +53,7 @@ export function DuplicateSheet({ who, busy, onConfirm, onClose }: { who: string 
     <Drawer open={who !== null} onOpenChange={(open) => !open && onClose()}>
       <DrawerContent>
         <SheetHeader>Already in the queue</SheetHeader>
-        <DrawerDescription className="mt-1 text-ink-soft">{who ?? ""} already has this song waiting. Reserve it again anyway?</DrawerDescription>
+        <DrawerDescription className="mt-1 text-fg-muted">{who ?? ""} already has this song waiting. Reserve it again anyway?</DrawerDescription>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Never mind

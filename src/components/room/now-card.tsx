@@ -33,10 +33,10 @@ function Progress({ positionS, durationS }: { positionS: number; durationS: numb
   const shown = Math.min(positionS, durationS);
   return (
     <div className="mt-2 grid gap-1">
-      <div role="progressbar" aria-label="Song progress" aria-valuemin={0} aria-valuemax={Math.round(durationS)} aria-valuenow={Math.round(shown)} aria-valuetext={`${clock(shown)} of ${clock(durationS)}`} className="h-1.5 overflow-hidden rounded-full bg-raise">
-        <div className="h-full rounded-full bg-jeepney" style={{ width: `${(shown / durationS) * 100}%` }} />
+      <div role="progressbar" aria-label="Song progress" aria-valuemin={0} aria-valuemax={Math.round(durationS)} aria-valuenow={Math.round(shown)} aria-valuetext={`${clock(shown)} of ${clock(durationS)}`} className="h-1.5 overflow-hidden rounded-full bg-fg/15">
+        <div className="h-full rounded-full bg-primary" style={{ width: `${(shown / durationS) * 100}%` }} />
       </div>
-      <p className="led text-right text-sm text-ink-soft">
+      <p className="tabular text-right text-sm text-fg-muted">
         {clock(shown)} / {clock(durationS)}
       </p>
     </div>
@@ -92,9 +92,9 @@ export function NowCard({ snapshot, mutate, onConnect }: { snapshot: RoomSnapsho
   const Heading = onBreak ? Coffee : Mic2;
 
   return (
-    <section aria-labelledby="now-title" className="spot rounded-lg border border-rule px-4 py-5 shadow-card">
+    <section aria-labelledby="now-title" className="rounded-md border-l-[3px] border-l-primary bg-elevated px-4 py-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="now-title" className="flex items-center gap-2 text-sm font-semibold tracking-wide text-jeepney">
+        <h2 id="now-title" className="flex items-center gap-2 eyebrow text-accent-ink">
           <Heading className="size-5" aria-hidden />
           {onBreak ? "ON BREAK" : "NOW SINGING"}
         </h2>
@@ -113,12 +113,12 @@ export function NowCard({ snapshot, mutate, onConnect }: { snapshot: RoomSnapsho
             <Thumb src={cur.thumbnailUrl} />
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 wrap-anywhere font-semibold">{songTitle(cur)}</p>
-              <p className="truncate text-sm text-ink-soft">{cur.isMine ? <strong className="text-ink">You</strong> : cur.performerName}</p>
+              <p className="truncate text-sm text-fg-muted">{cur.isMine ? <strong className="text-fg">You</strong> : cur.performerName}</p>
             </div>
           </div>
-          {pb.state === "CALLED" ? <p className="mt-2 text-ink-soft">{cur.isMine ? "You" : cur.performerName} — getting ready</p> : null}
+          {pb.state === "CALLED" ? <p className="mt-2 text-fg-muted">{cur.isMine ? "You" : cur.performerName} — getting ready</p> : null}
           {(pb.state === "PLAYING" || pb.state === "PAUSED") && pb.durationS ? <Progress positionS={elapsed} durationS={pb.durationS} /> : null}
-          {!isHost && pb.stage === "disconnected" ? <p className="mt-2 text-sm text-ink-soft">Stage reconnecting…</p> : null}
+          {!isHost && pb.stage === "disconnected" ? <p className="mt-2 text-sm text-fg-muted">Stage reconnecting…</p> : null}
           {isHost ? (
             <div className="mt-3 grid grid-cols-3 gap-2">
               <Button variant="outline" className={stack} disabled={busy} onClick={() => command("skip")}>
@@ -149,7 +149,7 @@ export function NowCard({ snapshot, mutate, onConnect }: { snapshot: RoomSnapsho
             </Button>
           ) : null}
           {pb.breakPending ? (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-fg-muted">
               Break after this song
               {isHost ? (
                 <Button size="md" variant="ghost" disabled={busy} onClick={() => void send("/playback/resume-break")}>
@@ -158,11 +158,11 @@ export function NowCard({ snapshot, mutate, onConnect }: { snapshot: RoomSnapsho
               ) : null}
             </p>
           ) : null}
-          {next ? <p className="mt-2 text-sm text-ink-soft">Next after {cur.performerName}: {next.performerName}</p> : null}
+          {next ? <p className="mt-2 text-sm text-fg-muted">Next after {cur.performerName}: {next.performerName}</p> : null}
         </div>
       ) : (
         <div className="mt-2">
-          <p className={onBreak ? "text-ink-soft" : "text-2xl font-bold font-display"}>{status}</p>
+          <p className={onBreak ? "text-fg-muted" : "text-2xl font-bold font-display"}>{status}</p>
           {isHost && (pb.stage === "none" || pb.stage === "disconnected") ? (
             <Button className="mt-3" onClick={onConnect}>
               Connect a stage
