@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import { stubTurnstile } from "./turnstile-stub";
 import { stubYouTube } from "./yt-stub";
 
 const WAIT = { timeout: 15_000 };
@@ -25,6 +26,7 @@ export async function newPhone(browser: Browser, device: object = {}) {
 
 /** Host creates a party from the landing page; returns once the room is open. */
 export async function createParty(page: Page, hostName = "Ate Joy", partyName?: string) {
+  await stubTurnstile(page.context());
   await page.goto("/");
   await page.getByRole("link", { name: "Start a party" }).click();
   await page.getByLabel("Your name").fill(hostName);

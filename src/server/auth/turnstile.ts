@@ -1,4 +1,5 @@
-const SITEVERIFY = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+// Overridable so e2e can verify against a local stub instead of Cloudflare (as OEMBED_URL does for YouTube).
+const siteverifyUrl = () => process.env.TURNSTILE_SITEVERIFY_URL ?? "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 export const TURNSTILE_ACTION = "create-room";
 const TIMEOUT_MS = 5000;
 /** Cloudflare's published test secrets (always pass / always fail / token already spent). */
@@ -26,7 +27,7 @@ export async function verifyTurnstile(
   if (input.idempotencyKey) body.set("idempotency_key", input.idempotencyKey);
   let data: SiteverifyResponse;
   try {
-    const response = await fetcher(SITEVERIFY, { method: "POST", body, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetcher(siteverifyUrl(), { method: "POST", body, signal: AbortSignal.timeout(TIMEOUT_MS) });
     if (!response.ok) return { ok: false, reason: "unavailable" };
     data = (await response.json()) as SiteverifyResponse;
   } catch {
