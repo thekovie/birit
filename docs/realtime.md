@@ -81,7 +81,7 @@ The stage stream sends `payload: {}` for every event. Phones get the payload as 
 | `queue.mode` | `{queueMode}` | Queue mode changed. |
 | `queue.cleared` | `{count}` | Host cleared the waiting songs. |
 | `playback.advanced` | `{}` | The queue changed and the next song was called, with no other event for that change. |
-| `playback.command` | `{kind}` where `kind` is `skip`, `restart`, `pause`, or `resume` | Host sent a playback command. |
+| `playback.command` | `{kind}` where `kind` is `skip`, `restart`, `pause`, `resume`, or `seek` | Host sent a playback command. |
 | `playback.break` | `{}` | Break requested. |
 | `playback.break_ended` | `{}` | Break ended. |
 | `playback.loading` | `{}` | Stage started loading a song. |
@@ -90,6 +90,8 @@ The stage stream sends `payload: {}` for every event. Phones get the payload as 
 | `playback.ended` | `{}` | Stage reports the song ended. |
 | `playback.failed` | `{}` | Stage reports a failure. |
 | `playback.acked` | `{}` | Stage acknowledged a command. |
+| `playback.volume` | `{}` | Host changed volume or mute. |
+| `playback.buffering` | `{}` | Stage's player has stalled for 1.5 s or more. `playing`, `paused`, `ended` or an error clear it. |
 
 Stream-only frames, not stored: `resync`, `presence`, `session.revoked`.
 
@@ -129,6 +131,8 @@ The server does not push commands. The stage reads state from its snapshot and m
 The host's phone shows the command as pending until the ack arrives. The plan says the host then sees "Stage not responding" after 3 seconds without an ack. That text was not checked in the code for this page.
 
 The stage acks a command whenever the player matches the commanded state, however old the command is, so a host's "Stage not responding" notice clears once a stage that briefly dropped out catches up (`src/app/stage/[id]/use-stage-player.ts`).
+
+Restart and seek are one-shot commands: the stage applies each command id once, in place (`seekTo`, plus `playVideo` for restart), and acks when the position matches. Volume and mute are columns the stage reconciles to on every snapshot and after every load; they have no command and no ack. The stage reports a `paused` or `playing` change it did not cause only when no command is unacknowledged, and the server ignores such a report while one is. Error 153 holds the song and the queue (`stageState` `config_error`) until a `playing` report or a host Skip.
 
 Player rules in `use-stage-player.ts`:
 

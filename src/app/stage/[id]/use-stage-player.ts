@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { useStage } from "@/hooks/use-stage";
 import { loadYouTubeApi } from "@/lib/load-youtube-api";
-import { failsAtOnce } from "@/lib/playback";
+import { failsAtOnce, resumeSeconds } from "@/lib/playback";
 import type { StageSnapshot } from "@/lib/snapshot";
 
 const READY_MS = 10_000;
@@ -11,11 +11,22 @@ const NO_PLAY_MS = 20_000;
 const ERROR_CARD_MS = 4000;
 const HEARTBEAT_MS = 15_000;
 const POSITION_MS = 10_000;
-const RESUME_BACK_S = 3;
+const BUFFERING_MS = 1500;
+const RESTART_ACK_S = 3;
+const SEEK_ACK_S = 3;
+const ACK_RETRY_MS = [300, 800, 1500];
 const PLAYER_RETRY_MS = [5000, 10_000, 30_000];
-const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2 } as const;
+const YT_STATE = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 } as const;
 
 type Post = ReturnType<typeof useStage>["post"];
+
+const awaiting = (pb: StageSnapshot["playback"]) => pb.commandId !== null && pb.commandId !== pb.ackedCommandId;
+
+/** Volume and mute live on the server row; the player is made to match (volume is per player, so this runs after every load too). */
+function syncAudio(p: YtPlayer, pb: StageSnapshot["playback"]) {
+  if (pb.volume !== undefined && Math.abs(p.getVolume() - pb.volume) > 1) p.setVolume(pb.volume);
+  if (pb.muted !== undefined && p.isMuted() !== pb.muted) (pb.muted ? p.mute : p.unMute).call(p);
+}
 
 const runKey = (pb: StageSnapshot["playback"]) => (pb.reservationId ? `${pb.reservationId}:${pb.runNo}` : null);
 
@@ -26,7 +37,9 @@ const runKey = (pb: StageSnapshot["playback"]) => (pb.reservationId ? `${pb.rese
 export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: StageSnapshot | null; post: Post; started: boolean; mount: RefObject<HTMLDivElement | null> }) {
   const player = useRef<YtPlayer | null>(null);
   const latest = useRef(snapshot);
-  const loaded = useRef<{ key: string; runNo: number; reservationId: string } | null>(null);
+  const loaded = useRef<{ key: string; runNo: number; reservationId: string; pauseOnStart: boolean } | null>(null);
+  const applied = useRef<string | null>(null);
+  const stall = useRef<ReturnType<typeof setTimeout>>(undefined);
   const failedKey = useRef<string | null>(null);
   const noPlay = useRef<ReturnType<typeof setTimeout>>(undefined);
   const retried = useRef(new Set<string>());
@@ -38,6 +51,7 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
   const [countdown, setCountdown] = useState<number | null>(null);
   const [due, setDue] = useState<string | null>(null);
   const [errorCard, setErrorCard] = useState<string | null>(null);
+  const [configKey, setConfigKey] = useState<string | null>(null);
 
   const report = useCallback(
     (body: Record<string, unknown>) => post("report", { runNo: loaded.current?.runNo ?? latest.current?.playback.runNo ?? 0, ...body }).catch(() => {}),
@@ -46,6 +60,7 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
 
   const stopAndHide = useCallback(() => {
     clearTimeout(noPlay.current);
+    clearTimeout(stall.current);
     if (loaded.current) player.current?.stopVideo();
     loaded.current = null;
     setShow(false);
@@ -56,9 +71,12 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
   const tryAck = useCallback(() => {
     const snap = latest.current;
     if (!snap) return;
-    const { commandId, ackedCommandId, state } = snap.playback;
+    const { commandId, ackedCommandId, state, commandKind, positionS } = snap.playback;
     if (!commandId || commandId === ackedCommandId || acked.current === commandId) return;
     const playerState = player.current?.getPlayerState();
+    const time = player.current?.getCurrentTime() ?? 0;
+    if (commandKind === "restart" && state === "PLAYING" && time >= RESTART_ACK_S) return;
+    if (commandKind === "seek" && Math.abs(time - positionS) >= SEEK_ACK_S) return;
     const matched = state === "PLAYING" ? playerState === YT_STATE.PLAYING : state === "PAUSED" ? playerState === YT_STATE.PAUSED : state === "LOADING" ? loaded.current?.key === runKey(snap.playback) : true;
     if (!matched) return;
     acked.current = commandId;
@@ -70,6 +88,11 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
       const run = loaded.current;
       clearTimeout(noPlay.current);
       if (!run) return;
+      // 153 is this screen's own setup: tell the server (it holds the queue) and leave the song in place.
+      if (code === 153) {
+        setConfigKey(run.key);
+        return void report({ kind: "error", code });
+      }
       // Permanent codes fail at once; anything else gets one reload, which the server starts as a new run.
       const final = failsAtOnce(code) || retried.current.has(run.reservationId);
       retried.current.add(run.reservationId);
@@ -95,14 +118,27 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
       const run = loaded.current;
       const p = player.current;
       if (!snap || !run || !p || run.key !== runKey(snap.playback)) return;
+      const pb = snap.playback;
+      clearTimeout(stall.current);
       if (state === YT_STATE.PLAYING) {
         clearTimeout(noPlay.current);
         setNeedsTap(false);
-        if (snap.playback.state === "PAUSED") return p.pauseVideo();
+        setConfigKey(null);
+        // A reload of a paused song starts playing on its own: stop it once, without telling the server.
+        if (run.pauseOnStart || (pb.state === "PAUSED" && awaiting(pb))) {
+          run.pauseOnStart = false;
+          return p.pauseVideo();
+        }
+        syncAudio(p, pb);
         setShow(true);
+        // Any other play is real (the viewer clicked the video): report it so the server follows the player.
         void report({ kind: "playing", positionS: p.getCurrentTime(), durationS: p.getDuration() || undefined });
       } else if (state === YT_STATE.PAUSED) {
-        if (snap.playback.state === "PLAYING") void report({ kind: "paused", positionS: p.getCurrentTime() });
+        if (pb.state === "PLAYING" && !awaiting(pb)) void report({ kind: "paused", positionS: p.getCurrentTime() });
+      } else if (state === YT_STATE.BUFFERING) {
+        stall.current = setTimeout(() => {
+          if (player.current?.getPlayerState() === YT_STATE.BUFFERING) void report({ kind: "buffering" });
+        }, BUFFERING_MS);
       } else if (state === YT_STATE.ENDED) {
         const positionS = p.getDuration() || p.getCurrentTime();
         p.stopVideo();
@@ -137,7 +173,7 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
         new window.YT!.Player(slot, {
           width: "100%",
           height: "100%",
-          playerVars: { rel: 0, playsinline: 1, autoplay: 1, origin: window.location.origin },
+          playerVars: { rel: 0, playsinline: 1, autoplay: 1, controls: 0, disablekb: 1, fs: 0, enablejsapi: 1, origin: window.location.origin },
           events: {
             onReady: (event) => {
               clearTimeout(timer);
@@ -214,27 +250,48 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
       tryAck();
       return;
     }
-    if (loaded.current && loaded.current.key !== key) stopAndHide();
-    const unloaded = loaded.current?.key !== key;
-    if (unloaded && p && ready && pb.reservationId && failedKey.current !== key) {
-      const run = { key, runNo: pb.runNo, reservationId: pb.reservationId };
-      if (pb.state === "CALLED") {
-        if (due === key) {
-          loaded.current = run;
-          void report({ kind: "loading" });
-          p.loadVideoById(current.videoId);
+    const run = loaded.current;
+    const fresh = awaiting(pb) && applied.current !== pb.commandId;
+    if (p && ready && run && fresh && pb.commandKind === "restart" && run.reservationId === pb.reservationId && run.key !== key) {
+      // Restart is a seek on the same player: adopt the new run number, no reload, no Loading screen.
+      applied.current = pb.commandId;
+      loaded.current = { ...run, key, runNo: pb.runNo, pauseOnStart: false };
+      p.seekTo(0, true);
+      p.playVideo();
+      for (const ms of ACK_RETRY_MS) setTimeout(tryAck, ms);
+    } else {
+      if (run && run.key !== key) stopAndHide();
+      const unloaded = loaded.current?.key !== key;
+      if (unloaded && p && ready && pb.reservationId && failedKey.current !== key) {
+        const next = { key, runNo: pb.runNo, reservationId: pb.reservationId, pauseOnStart: pb.state === "PAUSED" };
+        if (pb.state === "CALLED") {
+          if (due === key) {
+            loaded.current = next;
+            void report({ kind: "loading" });
+            p.loadVideoById(current.videoId);
+            syncAudio(p, pb);
+            armTimeout();
+          }
+        } else {
+          loaded.current = next;
+          applied.current = pb.commandId;
+          if (pb.state === "LOADING") p.loadVideoById(current.videoId);
+          else p.loadVideoById({ videoId: current.videoId, startSeconds: resumeSeconds(pb, snapshot.serverNow) });
+          syncAudio(p, pb);
           armTimeout();
         }
-      } else {
-        loaded.current = run;
-        if (pb.state === "LOADING") p.loadVideoById(current.videoId);
-        else p.loadVideoById({ videoId: current.videoId, startSeconds: Math.max(0, pb.positionS - RESUME_BACK_S) });
-        armTimeout();
+      } else if (p && !unloaded) {
+        const playerState = p.getPlayerState();
+        // Only an unacknowledged host command overrides the player; otherwise the player's own state is reported (see onState).
+        if (awaiting(pb) && pb.state === "PAUSED" && playerState === YT_STATE.PLAYING) p.pauseVideo();
+        else if (awaiting(pb) && pb.state === "PLAYING" && playerState === YT_STATE.PAUSED) p.playVideo();
+        if (fresh && pb.commandKind === "seek") {
+          applied.current = pb.commandId;
+          p.seekTo(pb.positionS, true);
+          for (const ms of ACK_RETRY_MS) setTimeout(tryAck, ms);
+        }
+        syncAudio(p, pb);
       }
-    } else if (p && !unloaded) {
-      const playerState = p.getPlayerState();
-      if (pb.state === "PAUSED" && playerState === YT_STATE.PLAYING) p.pauseVideo();
-      else if (pb.state === "PLAYING" && playerState === YT_STATE.PAUSED) p.playVideo();
     }
     tryAck();
   }, [snapshot, started, ready, key, due, report, armTimeout, stopAndHide, tryAck]);
@@ -264,5 +321,6 @@ export function useStagePlayer({ snapshot, post, started, mount }: { snapshot: S
     armTimeout();
   }, [armTimeout]);
 
-  return { show, needsTap, problem, countdown, errorCard, tap };
+  const configError = configKey !== null && configKey === key;
+  return { show, needsTap, problem, countdown, errorCard, configError, tap };
 }
