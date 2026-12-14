@@ -1,7 +1,8 @@
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Actor } from "@/lib/permissions";
-import { PERMANENT_CODES, type FailureCode } from "@/lib/playback";
+import { log } from "@/lib/logger";
+import { availabilityOf, PERMANENT_CODES, type FailureCode } from "@/lib/playback";
 import type { Db, Tx } from "@/server/db/client";
 import { playback, reservations } from "@/server/db/schema";
 import { AppError } from "@/server/errors";
@@ -14,6 +15,7 @@ const runNo = z.number().int();
 /** What the stage tells the server. `runNo` says which run it is talking about; `positionS` is required where the song stops. */
 export const reportSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("loading"), runNo }),
+  z.object({ kind: z.literal("buffering"), runNo }),
   z.object({ kind: z.literal("playing"), runNo, positionS: position.optional(), durationS: position.optional() }),
   z.object({ kind: z.literal("paused"), runNo, positionS: position }),
   z.object({ kind: z.literal("ended"), runNo, positionS: position }),
@@ -26,6 +28,9 @@ export type ReportResult = { applied: boolean; stale?: boolean };
 const NOTICES = { needs_tap: "needs_tap", config_error: "config_error", player_error: "player_error", player_ok: "ok" } as const;
 const CATALOG = new Set<FailureCode>([100, 101, 150]);
 const leaseUntil = () => sql`now() + make_interval(secs => ${LEASE_S})`;
+
+/** The host has a command the stage hasn't acknowledged: the player is still catching up, so its state reports are not news. */
+const awaitingAck = (pb: PlaybackRow) => pb.commandId !== null && pb.commandId !== pb.ackedCommandId;
 
 const none: Applied<ReportResult> = { result: { applied: false }, event: null };
 const done = (type: string): Applied<ReportResult> => ({ result: { applied: true }, event: { type, payload: {} } });
@@ -82,19 +87,26 @@ export async function applyReport(tx: Tx, actor: Actor, report: Report): Promise
       await patchPlayback(tx, roomId, { state: "LOADING", positionAt: new Date() });
       return done("playback.loading");
     }
+    case "buffering": {
+      if (pb.buffering || (pb.state !== "PLAYING" && pb.state !== "PAUSED")) return none;
+      await patchPlayback(tx, roomId, { buffering: true });
+      return done("playback.buffering");
+    }
     case "playing": {
       // A "playing" sent before the stage saw the host's pause must not undo it; the stage acks the pause once it lands.
-      if (pb.state === "PAUSED" && pb.commandKind === "pause" && pb.commandId !== pb.ackedCommandId) return none;
-      const patch: PlaybackPatch = { state: "PLAYING", stageState: "ok", positionAt: new Date() };
+      if (pb.state === "PAUSED" && awaitingAck(pb)) return none;
+      const patch: PlaybackPatch = { state: "PLAYING", stageState: "ok", positionAt: new Date(), buffering: false };
       if (report.positionS !== undefined) patch.positionS = report.positionS;
       if (report.durationS !== undefined) patch.durationS = report.durationS;
       await tx.update(reservations).set({ status: "PLAYING" }).where(eq(reservations.id, pb.reservationId));
       await patchPlayback(tx, roomId, patch);
-      return pb.state === "PLAYING" ? none : done("playback.playing");
+      return pb.state === "PLAYING" && !pb.buffering && pb.stageState !== "config_error" ? none : done("playback.playing");
     }
     case "paused": {
-      await patchPlayback(tx, roomId, { state: pb.state === "PLAYING" ? "PAUSED" : pb.state, positionS: report.positionS, positionAt: new Date() });
-      return pb.state === "PLAYING" ? done("playback.paused") : none;
+      // A pause the host never asked for is adopted (the viewer really paused the video); one sent before the stage saw a newer command is not.
+      if (pb.state === "PLAYING" && awaitingAck(pb)) return none;
+      await patchPlayback(tx, roomId, { state: pb.state === "PLAYING" ? "PAUSED" : pb.state, positionS: report.positionS, positionAt: new Date(), buffering: false });
+      return pb.state === "PLAYING" || pb.buffering ? done("playback.paused") : none;
     }
     case "ended": {
       // After the first `ended` the run is over (idle, or a new run number), so a repeat is stale or lands on the guard above.
@@ -110,11 +122,15 @@ export async function applyReport(tx: Tx, actor: Actor, report: Report): Promise
   }
 }
 
-/** Error table: permanent codes wait for a new video; code 5, timeouts and unknown codes get one reload; 153 is the stage's own problem. */
+/** Error table: permanent codes wait for a new video; code 5, timeouts and unknown codes get one reload; 153 is the stage's own setup, so the song stays put and the queue holds. */
 async function applyError(tx: Tx, roomId: string, pb: PlaybackRow, code: FailureCode): Promise<Applied<ReportResult>> {
-  if (code === 153) await failRun(tx, roomId, pb, code, false, { stageState: "config_error" });
-  else if (PERMANENT_CODES.has(code)) await failRun(tx, roomId, pb, code, CATALOG.has(code));
-  else if (pb.retries < 1) await patchPlayback(tx, roomId, { state: "LOADING", runNo: pb.runNo + 1, retries: pb.retries + 1, positionS: 0, positionAt: new Date() });
+  if (code === 153) {
+    log.warn("playback.failed", { roomId, reservationId: pb.reservationId, code, availability: availabilityOf(code), runNo: pb.runNo });
+    await patchPlayback(tx, roomId, { stageState: "config_error", buffering: false });
+    return done("stage.notice");
+  }
+  if (PERMANENT_CODES.has(code)) await failRun(tx, roomId, pb, code, CATALOG.has(code));
+  else if (pb.retries < 1) await patchPlayback(tx, roomId, { state: "LOADING", runNo: pb.runNo + 1, retries: pb.retries + 1, positionS: 0, positionAt: new Date(), buffering: false });
   else await failRun(tx, roomId, pb, code, false);
   return done("playback.failed");
 }

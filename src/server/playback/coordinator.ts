@@ -1,6 +1,7 @@
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import { orderQueue } from "@/lib/queue/order";
-import { hostReason, type FailureCode, type PlaybackState } from "@/lib/playback";
+import { availabilityOf, hostReason, type FailureCode, type PlaybackState } from "@/lib/playback";
+import { log } from "@/lib/logger";
 import type { Tx } from "@/server/db/client";
 import { karaokeVersions, playback, reservations, rooms } from "@/server/db/schema";
 import type { Applied } from "@/server/mutations";
@@ -32,7 +33,7 @@ export async function patchPlayback(tx: Tx, roomId: string, patch: PlaybackPatch
 }
 
 /** A fresh run: the player must start over, so reports from the previous run are stale. */
-const newRun = (pb: PlaybackRow, state: PlaybackState, extra: PlaybackPatch = {}) => ({ state, runNo: pb.runNo + 1, retries: 0, positionS: 0, positionAt: new Date(), ...extra });
+const newRun = (pb: PlaybackRow, state: PlaybackState, extra: PlaybackPatch = {}) => ({ state, runNo: pb.runNo + 1, retries: 0, positionS: 0, positionAt: new Date(), buffering: false, ...extra });
 
 /**
  * Brings playback in line with the queue; safe to call after any change, it acts only when something is due:
@@ -75,7 +76,7 @@ export async function settle<T>(tx: Tx, roomId: string, applied: Applied<T>): Pr
 
 /** The current run is over (sung, skipped or failed): idle, or on break if one was asked for, then call the next song. */
 export async function endRun(tx: Tx, roomId: string, pb: PlaybackRow, patch: PlaybackPatch = {}): Promise<void> {
-  await patchPlayback(tx, roomId, { state: pb.breakPending ? "BREAK" : "IDLE", breakPending: false, reservationId: null, ...patch });
+  await patchPlayback(tx, roomId, { state: pb.breakPending ? "BREAK" : "IDLE", breakPending: false, reservationId: null, buffering: false, ...patch });
   await callNextIfReady(tx, roomId);
 }
 
@@ -93,7 +94,8 @@ export async function countCatalogFailure(tx: Tx, versionId: string, roomId: str
 
 /** The song can't be sung as it is: it waits for a new video and keeps its place; the next song is called. */
 export async function failRun(tx: Tx, roomId: string, pb: PlaybackRow, code: FailureCode, countsAgainstVideo: boolean, patch: PlaybackPatch = {}): Promise<void> {
-  const [row] = await tx.update(reservations).set({ status: "NEEDS_REPLACEMENT", pinnedNext: false, failure: { code, reason: hostReason(code) } }).where(eq(reservations.id, pb.reservationId!)).returning({ versionId: reservations.versionId });
+  const [row] = await tx.update(reservations).set({ status: "NEEDS_REPLACEMENT", pinnedNext: false, failure: { code, availability: availabilityOf(code), reason: hostReason(code) } }).where(eq(reservations.id, pb.reservationId!)).returning({ versionId: reservations.versionId, videoId: reservations.videoId });
+  log.warn("playback.failed", { roomId, reservationId: pb.reservationId, videoId: row?.videoId, code, availability: availabilityOf(code), runNo: pb.runNo });
   if (countsAgainstVideo && row?.versionId) await countCatalogFailure(tx, row.versionId, roomId);
   await endRun(tx, roomId, pb, patch);
 }

@@ -33,6 +33,11 @@ describe("parseYouTubeUrl accepts", () => {
     }
   });
 
+  it("reduces five URL forms of one video, with a Mix and a timestamp, to one id", () => {
+    const forms = [`https://youtu.be/${ID}?t=95&si=x`, `https://m.youtube.com/watch?v=${ID}&list=RD${ID}&start_radio=1`, `https://www.youtube.com/embed/${ID}`, `youtube.com/watch?v=${ID}&t=1m35s`, `https://www.youtube-nocookie.com/embed/${ID}`];
+    expect(new Set(forms.map((u) => (parseYouTubeUrl(u) as { videoId: string }).videoId))).toEqual(new Set([ID]));
+  });
+
   it("normalizes every format of one video to the same canonical URL", () => {
     const urls = accepted.map(([, input]) => input).filter((input) => input.includes(ID));
     expect(new Set(urls.map((u) => (parseYouTubeUrl(u) as { canonicalUrl: string }).canonicalUrl))).toEqual(new Set([CANON]));
@@ -68,6 +73,12 @@ describe("parseYouTubeUrl rejects", () => {
     ["live path", `https://www.youtube.com/live/${ID}`, "malformed"],
     ["nocookie watch", `https://www.youtube-nocookie.com/watch?v=${ID}`, "malformed"],
     ["port", `https://www.youtube.com:8443/watch?v=${ID}`, "malformed"],
+    ["music.youtube.com", `https://music.youtube.com/watch?v=${ID}`, "not_youtube"],
+    ["old /v/ path", `https://www.youtube.com/v/${ID}`, "malformed"],
+    ["lookalike with a zero", `https://www.yo0tube.com/watch?v=${ID}`, "not_youtube"],
+    ["wrong top-level domain", `https://www.youtube.co/watch?v=${ID}`, "not_youtube"],
+    ["punycode lookalike", `https://xn--youtub-9ua.com/watch?v=${ID}`, "not_youtube"],
+    ["unicode lookalike", `https://www.youtubе.com/watch?v=${ID}`, "not_youtube"],
   ];
   it.each(rejected)("%s", (_name, input, reason) => {
     expect(parseYouTubeUrl(input)).toEqual({ ok: false, reason });
