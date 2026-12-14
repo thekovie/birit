@@ -15,10 +15,10 @@ export const metadata: Metadata = { title: "Admin", robots: { index: false, foll
 function Section({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="grid gap-3">
-      <h2 id={id} className="text-sm font-semibold tracking-wide text-jeepney uppercase">
+      <h2 id={id} className="eyebrow">
         {title} ({count})
       </h2>
-      {count === 0 ? <p className="text-ink-soft">Nothing waiting.</p> : <ul className="grid gap-3">{children}</ul>}
+      {count === 0 ? <p className="text-fg-muted">Nothing waiting.</p> : <ul className="grid gap-3">{children}</ul>}
     </section>
   );
 }

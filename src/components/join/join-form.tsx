@@ -37,7 +37,7 @@ export function JoinForm({ roomId, code, disabled }: { roomId: string; code: str
         <Input id="guest-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} required autoComplete="nickname" enterKeyHint="go" placeholder="Kuya Ben" disabled={disabled} />
       </div>
       {error ? (
-        <p role="alert" className="rounded-lg bg-bad-wash px-3 py-2 text-sm text-bad">
+        <p role="alert" className="rounded-md bg-bad-wash px-3 py-2 text-sm text-bad">
           {error}
         </p>
       ) : null}

@@ -11,7 +11,7 @@ import type { RoomSnapshot, SnapshotReservation } from "@/lib/snapshot";
 
 export function Thumb({ src }: { src: string }) {
   // eslint-disable-next-line @next/next/no-img-element -- ytimg thumbnails are small and already sized
-  return <img src={src} alt="" loading="lazy" width={96} height={54} className="aspect-video w-20 shrink-0 rounded-md bg-raise object-cover" />;
+  return <img src={src} alt="" loading="lazy" width={96} height={54} className="aspect-video w-20 shrink-0 rounded-md bg-elevated object-cover" />;
 }
 
 export const songTitle = (r: Pick<SnapshotReservation, "title">) => r.title ?? "YouTube video (details unavailable)";
@@ -19,12 +19,12 @@ export const songTitle = (r: Pick<SnapshotReservation, "title">) => r.title ?? "
 /** A song: thumbnail, title (2 lines at most), who sings it (or the channel, in your own list). Mine says "You" in bold, not just a colour. */
 export function ReservationRow({ r, number, showChannel, children }: { r: SnapshotReservation; number: string; showChannel?: boolean; children?: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-lg bg-panel px-3 py-2">
-      <span className="led w-7 shrink-0 text-center text-jeepney">{number}</span>
+    <li className="flex flex-wrap items-center gap-3 py-2">
+      <span className="tabular w-7 shrink-0 text-center text-fg">{number}</span>
       <Thumb src={r.thumbnailUrl} />
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 wrap-anywhere font-semibold">{songTitle(r)}</span>
-        <span className="block truncate text-sm text-ink-soft">{showChannel ? r.channel : r.isMine ? <strong className="text-ink">You</strong> : r.performerName}</span>
+        <span className="block truncate text-sm text-fg-muted">{showChannel ? r.channel : r.isMine ? <strong className="text-fg">You</strong> : r.performerName}</span>
       </span>
       {children}
     </li>
@@ -63,7 +63,7 @@ export function RowMenu({ r, roomId, hostActions, queueMode, canUp, canDown, me,
     }
   }
   // -mx-3 lets the hover background bleed so the text lines up with the title.
-  const item = "-mx-3 flex min-h-12 w-[calc(100%+1.5rem)] cursor-pointer items-center rounded-lg px-3 text-left font-semibold hover:bg-raise";
+  const item = "-mx-3 flex min-h-12 w-[calc(100%+1.5rem)] cursor-pointer items-center rounded-md px-3 text-left font-semibold hover:bg-elevated";
 
   return (
     <>

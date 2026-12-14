@@ -145,7 +145,7 @@ function PasteBody({ close, roomId, me, people, mutate, replace }: Omit<SheetPro
   return (
     <>
       <SheetHeader>{replace ? "Replace video" : "Reserve a song"}</SheetHeader>
-      {replace ? <p className="line-clamp-2 wrap-anywhere text-ink-soft">{replace.title}</p> : null}
+      {replace ? <p className="line-clamp-2 wrap-anywhere text-fg-muted">{replace.title}</p> : null}
       <div className="mt-3 grid gap-2">
         <Label htmlFor="paste-url">YouTube video link</Label>
         <div className="flex gap-2">
@@ -155,10 +155,10 @@ function PasteBody({ close, roomId, me, people, mutate, replace }: Omit<SheetPro
             Paste
           </Button>
         </div>
-        <DrawerDescription id="paste-help" className="text-sm text-ink-soft">
+        <DrawerDescription id="paste-help" className="text-sm text-fg-muted">
           Copy a karaoke or videoke link from YouTube. Tip: Playlist and Mix links are automatically reduced to one song.
         </DrawerDescription>
-        <a href={FIND_ON_YOUTUBE} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-magenta-ink underline">
+        <a href={FIND_ON_YOUTUBE} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-fg underline underline-offset-4">
           Find on YouTube
           <ExternalLink className="size-4" aria-hidden />
           <span className="sr-only">(opens in a new tab)</span>
@@ -166,16 +166,16 @@ function PasteBody({ close, roomId, me, people, mutate, replace }: Omit<SheetPro
       </div>
 
       <div aria-live="polite" className="mt-2 grid gap-3">
-        {check.phase === "checking" ? <p className="text-ink-soft">Checking link…</p> : null}
+        {check.phase === "checking" ? <p className="text-fg-muted">Checking link…</p> : null}
         {check.phase === "error" ? <p className="text-bad">{check.message}</p> : null}
         {ready ? (
           <>
-            <div className="flex gap-3 rounded-lg bg-raise p-3">
+            <div className="flex gap-3 rounded-md bg-elevated p-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- ytimg thumbnail */}
-              <img src={ready.data.thumbnailUrl} alt="" width={160} height={90} className="aspect-video w-28 shrink-0 rounded-md bg-night object-cover" />
+              <img src={ready.data.thumbnailUrl} alt="" width={160} height={90} className="aspect-video w-28 shrink-0 rounded-md bg-bg object-cover" />
               <div className="min-w-0">
                 <p className="line-clamp-2 wrap-anywhere font-semibold">{songTitle({ title: ready.data.title ?? null })}</p>
-                {ready.data.channel ? <p className="truncate text-sm text-ink-soft">{ready.data.channel}</p> : null}
+                {ready.data.channel ? <p className="truncate text-sm text-fg-muted">{ready.data.channel}</p> : null}
               </div>
             </div>
             {blocked ? <p className="text-bad">{blocked}</p> : null}
@@ -193,7 +193,7 @@ function PasteBody({ close, roomId, me, people, mutate, replace }: Omit<SheetPro
           {isHost && !replace ? (
             <div className="grid gap-1">
               <Label htmlFor="paste-who">Who’s singing?</Label>
-              <select id="paste-who" value={who} onChange={(e) => setWho(e.target.value)} className="min-h-11 w-full rounded-xl border-[1.5px] border-input bg-panel px-3 text-ink">
+              <select id="paste-who" value={who} onChange={(e) => setWho(e.target.value)} className="min-h-11 w-full rounded-md border-[1.5px] border-line-strong bg-surface px-3 text-fg">
                 <option value="">{me.name} (you)</option>
                 {singers.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -213,7 +213,7 @@ function PasteBody({ close, roomId, me, people, mutate, replace }: Omit<SheetPro
           {!replace && !ready.data.inCatalog ? (
             <div className="grid gap-2">
               <label className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" checked={contribute} onChange={(e) => setContribute(e.target.checked)} className="size-5 shrink-0 accent-magenta" />
+                <input type="checkbox" checked={contribute} onChange={(e) => setContribute(e.target.checked)} className="size-5 shrink-0 accent-primary" />
                 <span>Add this to the shared songbook</span>
               </label>
               {contribute ? (

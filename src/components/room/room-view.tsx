@@ -32,9 +32,9 @@ const GUEST_TABS = TABS.filter((t) => t.id !== "guests");
 
 function Empty({ title, body }: { title: string; body: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-rule px-4 py-8 text-center">
+    <div className="rounded-md border border-dashed border-line px-4 py-8 text-center">
       <p className="text-xl font-bold font-display">{title}</p>
-      <p className="mt-1 text-sm text-ink-soft">{body}</p>
+      <p className="mt-1 text-sm text-fg-muted">{body}</p>
     </div>
   );
 }
@@ -59,13 +59,13 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
   return (
     <ToastProvider>
     <div className="mx-auto flex h-dvh max-w-lg flex-col">
-      <header className="flex items-center gap-2 border-b border-rule px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2">
+      <header className="flex items-center gap-2 border-b border-line px-4 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2">
         <LogoMark className="size-8" />
         <div className="min-w-0 flex-1">
           <h1 className="line-clamp-2 break-words text-xl leading-tight">{room.name}</h1>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-            <span data-testid="room-code" className="led rounded bg-panel px-1.5 text-jeepney">{room.code}</span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-ok-wash px-2 text-ok" data-testid="live-pill">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+            <span data-testid="room-code" className="tabular rounded-sm bg-surface px-2 font-semibold tracking-[0.08em] text-fg">{room.code}</span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-sm bg-ok-wash px-2 text-ok" data-testid="live-pill">
               <span aria-hidden className="size-1.5 rounded-full bg-ok" />
               Live
             </span>
@@ -101,15 +101,15 @@ export function RoomView({ initial, appUrl }: { initial: RoomSnapshot; appUrl: s
       <ReplaceFlow row={snapshot.queue.find((r) => r.id === replacingId) ?? null} roomId={room.id} me={me} people={snapshot.participants} mutate={mutate} onClose={() => setReplacingId(null)} />
 
       {waiting ? null : (
-      <nav aria-label="Party" className="border-t border-rule bg-panel pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Party" className="border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
         <ul className={cn("grid", isHost ? "grid-cols-4" : "grid-cols-3")}>
           {tabs.map(({ id, label, Icon }) => (
             <li key={id}>
-              <button type="button" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)} className={cn("flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-semibold", tab === id ? "text-jeepney" : "text-ink-soft hover:text-ink")}>
+              <button type="button" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)} className={cn("flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-0.5 text-sm font-semibold", tab === id ? "text-accent-ink" : "text-fg-muted hover:text-fg")}>
                 <span className="relative">
                   <Icon className="size-5" aria-hidden />
                   {id === "guests" && pendingGuests ? (
-                    <span aria-hidden data-testid="pending-badge" className="absolute -top-1.5 left-3.5 min-w-4.5 rounded-full bg-magenta px-1 text-center text-xs leading-4.5 text-on-magenta">
+                    <span aria-hidden data-testid="pending-badge" className="absolute -top-1.5 left-3.5 min-w-4.5 rounded-full bg-primary px-1 text-center text-xs leading-4.5 text-on-primary">
                       {pendingGuests}
                     </span>
                   ) : null}

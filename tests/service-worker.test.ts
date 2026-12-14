@@ -26,7 +26,9 @@ describe("service worker script", () => {
 
   it("says what is wrong in Birit's words", () => {
     expect(offlineHtml()).toContain("Birit needs a connection to open this page");
-    expect(offlineHtml()).toContain("#0e1024");
+    expect(offlineHtml()).toContain("#141714");
+    expect(offlineHtml()).toContain("@media(prefers-color-scheme:light)");
+    expect(offlineHtml()).toContain('content="dark light"');
   });
 
   it("offline page links to the cached start page, hidden until the script finds it", () => {

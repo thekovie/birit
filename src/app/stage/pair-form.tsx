@@ -61,13 +61,13 @@ export function PairForm() {
         }}
       >
         <Label htmlFor="stage-code" className="text-stage-bar">Enter the code from the host’s phone</Label>
-        <Input id="stage-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoCorrect="off" spellCheck={false} placeholder="000000" maxLength={6} aria-invalid={error ? true : undefined} aria-describedby={error ? "stage-code-error" : undefined} className="led min-h-[10vh] text-center text-stage-title tracking-[0.3em]" />
+        <Input id="stage-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoCorrect="off" spellCheck={false} placeholder="000000" maxLength={6} aria-invalid={error ? true : undefined} aria-describedby={error ? "stage-code-error" : undefined} className="tabular min-h-[10vh] text-center text-stage-title tracking-[0.3em]" />
         {error ? <p id="stage-code-error" role="alert" className="text-balance text-stage-bar text-bad">{error}</p> : null}
-        <Button type="submit" size="lg" disabled={busy} className="min-h-[9vh] text-stage-title">
+        <Button type="submit" size="lg" disabled={busy} className="min-h-[9vh] text-(length:--text-stage-title)">
           {busy ? "Connecting…" : "Connect"}
         </Button>
       </form>
-      <p className="max-w-[80vh] text-balance text-stage-bar text-ink-soft">Host: open the party, then Stage, then “Connect a stage”.</p>
+      <p className="max-w-[80vh] text-balance text-stage-bar text-fg-muted">Host: open the party, then Stage, then “Connect a stage”.</p>
     </main>
   );
 }

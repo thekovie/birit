@@ -46,6 +46,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static files, generated icons and the service worker (they carry no scripts).
-  matcher: ["/((?!_next/static/|_next/image|favicon\\.ico$|icon\\.svg$|apple-icon$|pwa-icon/|sw\\.js$).*)"],
+  // Everything except static files, generated icons and images, and the service worker (they carry no scripts).
+  matcher: ["/((?!_next/static/|_next/image|favicon\\.ico$|icon\\.svg$|apple-icon$|pwa-icon/|sw\\.js$|(?:.*/)?opengraph-image$).*)"],
 };

@@ -28,10 +28,10 @@ function ConfirmCodeGroup({ title, action, busyLabel, busy, newCode, setNewCode,
   onConfirm: () => void;
 }) {
   return (
-    <div ref={revealConfirm} role="group" aria-label={title} className="mt-2 grid scroll-mb-4 gap-2 border-t border-rule pt-3">
+    <div ref={revealConfirm} role="group" aria-label={title} className="mt-2 grid scroll-mb-4 gap-2 border-t border-line pt-3">
       <p className="font-semibold">{title}</p>
       <label className="flex min-h-11 items-center gap-3 text-sm">
-        <input type="checkbox" checked={newCode} onChange={(e) => setNewCode(e.target.checked)} className="size-5 shrink-0 accent-magenta" />
+        <input type="checkbox" checked={newCode} onChange={(e) => setNewCode(e.target.checked)} className="size-5 shrink-0 accent-primary" />
         <span>Also make a new invite code, so they can’t rejoin with the old QR or link</span>
       </label>
       <div className="flex flex-wrap justify-end gap-2">
@@ -85,26 +85,26 @@ export function GuestsTab({ snapshot, mutate, invite }: { snapshot: RoomSnapshot
         <h2 className="text-2xl">Guests</h2>
         <label className="relative block">
           <span className="sr-only">Search participants</span>
-          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-fg-muted" aria-hidden />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search participants"
             autoComplete="off"
-            className="min-h-12 w-full rounded-full border-[1.5px] border-input bg-night py-2 pr-4 pl-11 text-base placeholder:text-ink-soft"
+            className="min-h-12 w-full rounded-md border-[1.5px] border-line-strong bg-bg py-2 pr-4 pl-11 text-base placeholder:text-fg-muted"
           />
         </label>
       </div>
 
       {pending.length ? (
         <section aria-labelledby="pending-title">
-          <h3 id="pending-title" className="text-sm font-semibold tracking-wide text-jeepney uppercase">
+          <h3 id="pending-title" className="eyebrow">
             Pending approval ({pending.length})
           </h3>
           <ul className="mt-2 grid gap-2">
             {pending.filter(match).map((p) => (
-              <li key={p.id} className="rounded-lg bg-panel px-4 py-2">
+              <li key={p.id} className="rounded-md bg-surface px-4 py-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <span className="min-w-36 flex-1 font-semibold wrap-break-word">{p.name}</span>
                   <span className="flex shrink-0 gap-2">
@@ -137,17 +137,17 @@ export function GuestsTab({ snapshot, mutate, invite }: { snapshot: RoomSnapshot
       ) : null}
 
       <section aria-labelledby="connected-title">
-        <h3 id="connected-title" className="text-sm font-semibold tracking-wide text-jeepney uppercase">
+        <h3 id="connected-title" className="eyebrow">
           Connected participants ({inRoom.length})
         </h3>
         <ul className="mt-2 grid gap-2">
           {inRoom.filter(match).map((p) => (
-            <li key={p.id} className="rounded-lg bg-panel px-4 py-2">
+            <li key={p.id} className="rounded-md bg-surface px-4 py-2">
               <div className="flex min-h-11 items-center gap-3">
-                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", p.connected ? "bg-ok" : "bg-input")} />
+                <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", p.connected ? "bg-ok" : "bg-line-strong")} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{p.name}</span>
-                  <span className="block text-sm text-ink-soft">{detail(p)}</span>
+                  <span className="block text-sm text-fg-muted">{detail(p)}</span>
                 </span>
                 {p.role === "HOST" ? null : (
                   <Button
@@ -176,7 +176,7 @@ export function GuestsTab({ snapshot, mutate, invite }: { snapshot: RoomSnapshot
             </li>
           ))}
         </ul>
-        {query.trim() && ![...pending, ...inRoom].some(match) ? <p className="mt-2 text-ink-soft">No one called “{query.trim()}”.</p> : null}
+        {query.trim() && ![...pending, ...inRoom].some(match) ? <p className="mt-2 text-fg-muted">No one called “{query.trim()}”.</p> : null}
       </section>
 
       <div className="grid gap-2">

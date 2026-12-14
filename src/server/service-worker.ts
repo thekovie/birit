@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { MARK_DOTS, MARK_STEMS } from "@/components/brand/mark";
 import { BRAND_HEX } from "@/lib/brand";
 import { swRoute } from "@/lib/sw-route";
 
@@ -16,19 +17,23 @@ export function readBuildId(dir = process.cwd()): string | null {
 // Picks the title once the page is shown; "Can't reach Birit" when the phone thinks it's online (weak signal).
 export const OFFLINE_SCRIPT = `var t=navigator.onLine?"Can\\u2019t reach Birit":"You\\u2019re offline";document.title=t+" \\u00b7 Birit";document.getElementById("t").textContent=t;document.getElementById("r").onclick=function(){location.reload()};caches.match("/new",{ignoreVary:true}).then(function(m){if(m)document.getElementById("n").hidden=false}).catch(function(){});`;
 
-/** Self-contained offline page: no network, no external files. Colours are the Videoke night tokens as literals. */
+const markSvg = `<svg viewBox="0 0 48 48" width="32" height="32" aria-hidden="true">${MARK_STEMS.map((s) => `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${s.r}" fill="var(--fg)"/>`).join("")}${MARK_DOTS.map((d) => `<circle cx="${d.cx}" cy="${d.cy}" r="${d.r}" fill="var(${d.accent ? "--accent" : "--fg"})"/>`).join("")}</svg>`;
+
+/** Self-contained offline page: no network, no files (its CSP blocks fonts), so a system font and the mark as inline SVG. Dark by default, light by prefers-color-scheme. */
 export function offlineHtml(): string {
-  const { night, magenta, text } = BRAND_HEX;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>You’re offline · Birit</title><style>
-:root{--night:${night};--ink:${text};--magenta:${magenta}}
-*{box-sizing:border-box}html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--night)}
-body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:1rem;max-width:28rem;margin-inline:auto;padding:max(1.5rem,env(safe-area-inset-top)) max(1.25rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.25rem,env(safe-area-inset-left));background:var(--night);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-h1{margin:0;font:800 2.25rem/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}p{margin:0;opacity:.85;text-wrap:balance}
-button{touch-action:manipulation;margin-top:.5rem;min-height:3.25rem;width:100%;border:0;border-radius:9999px;background:var(--magenta);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:active{transform:scale(.97)}button:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
-a{display:flex;align-items:center;justify-content:center;min-height:3.25rem;border-radius:9999px;border:1.5px solid oklch(0.62 0.05 285);color:var(--ink);font-weight:600;text-decoration:none}a[hidden]{display:none}a:focus-visible{outline:3px solid #ffd23f;outline-offset:3px}
+  const { bg, bgLight, fg, primary, primaryLight, lineStrong, lineStrongLight } = BRAND_HEX;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark light"><title>You’re offline · Birit</title><style>
+:root{color-scheme:dark light;--bg:${bg};--fg:${fg};--accent:${primary};--on:${bg};--line:${lineStrong}}
+@media(prefers-color-scheme:light){:root{--bg:${bgLight};--fg:${bg};--accent:${primaryLight};--on:#fff;--line:${lineStrongLight}}}
+*{box-sizing:border-box}html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:1rem;max-width:28rem;margin-inline:auto;padding:max(1.5rem,env(safe-area-inset-top)) max(1.25rem,env(safe-area-inset-right)) max(1.5rem,env(safe-area-inset-bottom)) max(1.25rem,env(safe-area-inset-left));background:var(--bg);color:var(--fg);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.b{display:flex;align-items:center;gap:.4rem;font-weight:800;font-size:1.5rem;letter-spacing:-.02em}
+h1{margin:0;font:800 2.25rem/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em}p{margin:0;opacity:.85;text-wrap:balance}
+button{touch-action:manipulation;margin-top:.5rem;min-height:3.25rem;width:100%;border:0;border-radius:10px;background:var(--accent);color:var(--on);font:inherit;font-weight:600;cursor:pointer}
+button:active{transform:scale(.97)}button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+a{display:flex;align-items:center;justify-content:center;min-height:3.25rem;border-radius:10px;border:1.5px solid var(--line);color:var(--fg);font-weight:600;text-decoration:none}a[hidden]{display:none}a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(min-width:480px){button,a{width:auto;align-self:flex-start;padding-inline:2rem}}
-</style></head><body><main style="display:contents"><h1 id="t">You’re offline</h1><p>Birit needs a connection to open this page</p><button id="r" type="button">Try again</button><a id="n" href="/new" hidden>Start a party on this phone</a></main><script>${OFFLINE_SCRIPT}</script></body></html>`;
+</style></head><body><main style="display:contents"><div class="b">${markSvg}Birit</div><h1 id="t">You’re offline</h1><p>Birit needs a connection to open this page</p><button id="r" type="button">Try again</button><a id="n" href="/new" hidden>Start a party on this phone</a></main><script>${OFFLINE_SCRIPT}</script></body></html>`;
 }
 
 /** The page's own CSP: the inline script runs only by its hash, nothing else loads. */

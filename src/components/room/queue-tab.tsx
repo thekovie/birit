@@ -27,7 +27,7 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
       type="button"
       aria-pressed={mode === value}
       onClick={() => mode !== value && void act("/queue/mode", { mode: value })}
-      className={cn("min-h-11 cursor-pointer rounded-full px-4 font-semibold", mode === value ? "bg-magenta text-on-magenta" : "text-ink hover:bg-raise")}
+      className={cn("min-h-11 cursor-pointer rounded-md px-4 font-semibold", mode === value ? "bg-primary text-on-primary" : "text-fg hover:bg-elevated")}
     >
       {label}
     </button>
@@ -37,13 +37,13 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div>
         <h2 className="text-2xl">Queue</h2>
-        <p data-testid="queue-header" className="text-ink-soft">
+        <p data-testid="queue-header" className="text-fg-muted">
           {mode === "fair" ? "Fair rotation" : "First come, first served"} · {pending.length} {pending.length === 1 ? "song" : "songs"} left
         </p>
       </div>
       {isHost ? (
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Queue order" className="inline-flex gap-1 rounded-full border border-input bg-panel p-1">
+          <div role="group" aria-label="Queue order" className="inline-flex gap-1 rounded-md border border-line-strong bg-surface p-1">
             {modeButton("fair", "Fair")}
             {modeButton("fifo", "In order")}
           </div>
@@ -58,11 +58,11 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
       {failed.length ? (
         <section id="needs-attention" aria-labelledby="attention-title">
           <h3 id="attention-title" className="text-sm tracking-wide text-warn">NEEDS ATTENTION</h3>
-          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+          <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
             {failed.map((r) => (
               <ReservationRow key={r.id} r={r} number="!">
                 <div className="basis-full flex flex-wrap items-center gap-2">
-                  <span className="basis-full text-sm text-ink-soft">{r.failure?.reason ?? "This video couldn’t play"}</span>
+                  <span className="basis-full text-sm text-fg-muted">{r.failure?.reason ?? "This video couldn’t play"}</span>
                   <Button variant="outline" className="max-[359px]:px-3" onClick={() => void act(`/reservations/${r.id}/retry`)}>Try again</Button>
                   <Button variant="outline" className="max-[359px]:px-3" onClick={() => setReplacing(r.id)}>Replace</Button>
                   <Button variant="ghost" className="max-[359px]:px-3" onClick={() => void act(`/reservations/${r.id}/drop`)}>Drop</Button>
@@ -74,8 +74,8 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
       ) : null}
       {current ? (
         <section aria-labelledby="sing-title">
-          <h3 id="sing-title" className="text-sm tracking-wide text-jeepney">NOW SINGING</h3>
-          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+          <h3 id="sing-title" className="eyebrow text-accent-ink">NOW SINGING</h3>
+          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
             <ReservationRow r={current} number="♪" />
           </ol>
         </section>
@@ -83,8 +83,8 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
 
       {pending.length ? (
         <section aria-labelledby="next-title">
-          <h3 id="next-title" className="text-sm tracking-wide text-jeepney">UP NEXT</h3>
-          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2">
+          <h3 id="next-title" className="eyebrow">UP NEXT</h3>
+          <ol className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-line">
             {pending.map((r, i) => (
               <ReservationRow key={r.id} r={r} number={r.pinnedNext ? "Next" : String(i + 1)}>
                 {isHost || r.isMine ? (
@@ -95,9 +95,9 @@ export function QueueTab({ snapshot, mutate }: { snapshot: RoomSnapshot; mutate:
           </ol>
         </section>
       ) : (
-        <div className="rounded-lg border border-dashed border-rule px-4 py-8 text-center">
+        <div className="rounded-md border border-dashed border-line px-4 py-8 text-center">
           <p className="text-xl font-bold font-display">Nothing in the queue</p>
-          <p className="mt-1 text-sm text-ink-soft">When songs are reserved, they line up here.</p>
+          <p className="mt-1 text-sm text-fg-muted">When songs are reserved, they line up here.</p>
         </div>
       )}
 

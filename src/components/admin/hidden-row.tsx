@@ -9,12 +9,12 @@ import { WatchLink } from "./watch-link";
 export function HiddenRow({ item }: { item: HiddenItem }) {
   const { run, busy, error } = useAdminAction();
   return (
-    <li className="grid gap-3 rounded-xl bg-panel px-4 py-4">
+    <li className="grid gap-3 rounded-md bg-surface px-4 py-4">
       <div className="flex items-start gap-3">
         <Thumb src={item.thumbnailUrl} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{item.songTitle ? `${item.songTitle} - ${item.artist}` : item.label}</p>
-          <p className="text-sm break-words text-ink-soft">
+          <p className="text-sm break-words text-fg-muted">
             Failed in {item.failedRooms} {item.failedRooms === 1 ? "party" : "parties"} <span className="whitespace-nowrap">· {item.label}</span>
           </p>
         </div>
